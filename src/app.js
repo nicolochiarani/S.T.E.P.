@@ -1,13 +1,23 @@
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
+import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 import schoolRoutes from "./routes/schoolRoutes.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 3000;
 const dbUrl = process.env.DB_URL;
 
+app.use(cors());
 app.use(express.json());
+
+// Servire i file statici del frontend buildato se presenti
+app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
 app.get("/", (req, res) => {
   res.json({ status: "ok" });
@@ -15,6 +25,11 @@ app.get("/", (req, res) => {
 
 // Monta le routes per la scuola su /api/v1/schools
 app.use("/api/v1/schools", schoolRoutes);
+
+// Fallback SPA per il frontend
+app.get(/^(?!\/api).*/, (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
+});
 
 async function start() {
   try {
