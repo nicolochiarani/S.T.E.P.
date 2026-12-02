@@ -1,0 +1,201 @@
+openapi: 3.0.3
+info:
+  title: S.T.E.P. API - Registrazione Scuola (US-04)
+  version: 1.0.0
+  description: |
+    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA e creazione del dominio per utenti Scuola (US-04 / RF04 / UC-03).
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server di sviluppo locale
+
+paths:
+  /schools/verify-vat:
+    post:
+      summary: Verifica esistenza Partita IVA Scuola
+      description: Verifica preventivamente se la Partita IVA inserita esiste sul registro/anagrafica di riferimento e appartiene a una scuola.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vatNumber
+              properties:
+                vatNumber:
+                  type: string
+                  description: Partita IVA della scuola da verificare.
+                  example: "12345678901"
+      responses:
+        '200':
+          description: Partita IVA valida e appartenente a una scuola.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Partita IVA valida e appartenente a una scuola"
+        '400':
+          description: Partita IVA mancante o formato non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Partita IVA non trovata nel registro/anagrafica.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/register:
+    post:
+      summary: Registrazione utente Scuola e creazione dominio
+      description: |
+        Registra un nuovo utente Scuola validando la Partita IVA, inserendo i dati anagrafici, l'email, la password
+        e specificando obbligatoriamente il dominio email istituzionale per l'accesso degli studenti.
+        Crea inoltre il dominio relativo alla scuola nel sistema.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vatNumber
+                - name
+                - schoolType
+                - domain
+                - email
+                - password
+              properties:
+                vatNumber:
+                  type: string
+                  description: Partita IVA verificata dell'istituto (univoca).
+                  example: "12345678901"
+                name:
+                  type: string
+                  description: Dati anagrafici / nome dell'istituto scolastico.
+                  example: "Istituto Tecnico Industriale Statale G. Marconi"
+                schoolType:
+                  type: string
+                  description: Tipologia di scuola.
+                  enum: [superiore, università]
+                  example: "superiore"
+                domain:
+                  type: string
+                  description: Dominio email istituzionale obbligatorio (normalizzato lowercase senza @ o spazi superflui) che consentirà l'accesso ai propri studenti.
+                  example: "itismarconi.edu"
+                email:
+                  type: string
+                  format: email
+                  description: Email istituzionale dell'account amministrativo della scuola (unica).
+                  example: "presidenza@itismarconi.edu"
+                password:
+                  type: string
+                  format: password
+                  description: Password in chiaro da associare all'account (memorizzata come hash nel database).
+                  example: "PasswordSicura123!"
+                profilePicture:
+                  type: string
+                  format: uri
+                  description: Immagine del profilo facoltativa.
+                description:
+                  type: string
+                  description: Descrizione facoltativa della scuola.
+      responses:
+        '201':
+          description: Account scuola creato con successo, dominio istituzionale registrato, dati dell'istituto e token JWT di sessione.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Scuola registrata con successo"
+                  school:
+                    $ref: '#/components/schemas/School'
+                  token:
+                    type: string
+                    description: 'Token JWT di sessione firmato il cui payload contiene { "id": "<string>", "email": "<string>", "role": "school" }.'
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Campi obbligatori mancanti (incluso il dominio istituzionale) o Partita IVA non valida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflitto - Email, Partita IVA o dominio istituzionale già registrati nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    School:
+      type: object
+      required:
+        - id
+        - vatNumber
+        - name
+        - schoolType
+        - domain
+        - email
+        - role
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco della scuola nel sistema.
+          example: "60c72b2f9b1d8b2d88f34e5a"
+        vatNumber:
+          type: string
+          description: Partita IVA (univoca).
+          example: "12345678901"
+        name:
+          type: string
+          description: Nome o dati anagrafici dell'istituto.
+          example: "Istituto Tecnico Industriale Statale G. Marconi"
+        schoolType:
+          type: string
+          description: Tipologia di scuola.
+          enum: [superiore, università]
+          example: "superiore"
+        domain:
+          type: string
+          description: Dominio email istituzionale (univoco, normalizzato lowercase senza @).
+          example: "itismarconi.edu"
+        email:
+          type: string
+          format: email
+          description: Email amministrativa dell'account scuola (unica).
+          example: "presidenza@itismarconi.edu"
+        role:
+          type: string
+          description: Ruolo dell'utente nel sistema (valore fisso "school", insieme ai futuri "student" e "company").
+          enum: [school]
+          example: "school"
+        profilePicture:
+          type: string
+          format: uri
+          description: Immagine del profilo facoltativa.
+        description:
+          type: string
+          description: Descrizione facoltativa.
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Messaggio descrittivo dell'errore riscontrato.
+          example: "Campi obbligatori mancanti o Partita IVA non valida"
