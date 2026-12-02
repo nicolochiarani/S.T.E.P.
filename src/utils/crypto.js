@@ -1,0 +1,83 @@
+import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
+
+// 1. Hashing e verifica password con node:crypto (scrypt)
+export async function hashPassword(password) {
+  if (!password || typeof password !== "string") {
+    throw new Error("Password non valida per l'hashing");
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) reject(err);
+      resolve(`${salt}:${derivedKey.toString("hex")}`);
+    });
+  });
+}
+
+export async function verifyPassword(password, storedHash) {
+  if (!password || !storedHash || typeof password !== "string" || typeof storedHash !== "string") {
+    return false;
+  }
+  const [salt, key] = storedHash.split(":");
+  if (!salt || !key) {
+    return false;
+  }
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) reject(err);
+      const keyBuffer = Buffer.from(key, "hex");
+      if (keyBuffer.length !== derivedKey.length) {
+        return resolve(false);
+      }
+      const match = crypto.timingSafeEqual(keyBuffer, derivedKey);
+      resolve(match);
+    });
+  });
+}
+
+// 2. Normalizzazione del dominio istituzionale
+export function normalizeDomain(inputDomain) {
+  if (!inputDomain || typeof inputDomain !== "string") {
+    return "";
+  }
+  let domain = inputDomain.trim().toLowerCase();
+
+  // Rimuovi eventuali prefissi protocollo o mailto:
+  domain = domain.replace(/^(https?:\/\/)?(www\.)?/, "");
+  domain = domain.replace(/^mailto:/, "");
+
+  // Se contiene '@', estrai la parte dopo la chiocciola (es. user@itismarconi.edu -> itismarconi.edu)
+  if (domain.includes("@")) {
+    const parts = domain.split("@");
+    domain = parts[parts.length - 1];
+  }
+
+  // Rimuovi slash finali o percorsi residui
+  domain = domain.split("/")[0];
+
+  // Rimuovi eventuali chiocciole residue o spazi
+  domain = domain.replace(/^@+/, "").trim();
+
+  return domain;
+}
+
+// 3. Generazione e verifica token JWT di sessione
+export function signToken(payload, expiresIn = "7d") {
+  const secret = process.env.JWT_SECRET || "default_jwt_secret_step";
+  const tokenPayload = {
+    id: payload.id,
+    email: payload.email,
+    role: payload.role || "school",
+  };
+  return jwt.sign(tokenPayload, secret, { expiresIn });
+}
+
+export function verifyToken(token) {
+  const secret = process.env.JWT_SECRET || "default_jwt_secret_step";
+  try {
+    return jwt.verify(token, secret);
+  } catch (error) {
+    return null;
+  }
+}
