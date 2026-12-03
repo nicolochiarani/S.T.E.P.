@@ -1,21 +1,211 @@
 openapi: 3.0.3
 info:
-  title: S.T.E.P. API - Registrazione Scuola e Azienda/Ente (US-03, US-04)
+  title: S.T.E.P. API - Registrazione Scuola, Azienda/Ente e Studente (US-01, US-03, US-04)
   version: 1.0.0
   description: |
-    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA e creazione del dominio per utenti Scuola (US-04) e Azienda/Ente (US-03).
+    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA, creazione del dominio per utenti Scuola (US-04), Azienda/Ente (US-03) e autenticazione/registrazione studente tramite Google istituzionale (US-01).
 servers:
   - url: http://localhost:3000/api/v1
     description: Server di sviluppo locale
 
 tags:
+  - name: Students
+    description: Operazioni relative agli studenti (US-01)
   - name: Schools
     description: Operazioni relative alle scuole (US-04)
   - name: Companies
     description: Operazioni relative alle aziende ed enti (US-03)
 
 paths:
-  /schools/verify-vat:
+  /students/verify-google:
+    post:
+      tags:
+        - Students
+      summary: Verifica token Google e dominio scolastico dello studente
+      description: |
+        Verifica il token Google fornito (credential / idToken), estrae i dati dell'account Google (email, name, surname),
+        controlla che il dominio della scuola sia presente nel sistema e restituisce i dati precompilati, le informazioni sulla scuola
+        associata e un registrationToken temporaneo per il completamento della registrazione (AC-US01-01, AC-US01-05).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - credential
+              properties:
+                credential:
+                  type: string
+                  description: Token Google ID token / credential ricevuto dal client dopo l'autenticazione Google.
+                  example: "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
+      responses:
+        '200':
+          description: Verifica Google riuscita, restituisce i dati precompilati, le informazioni della scuola e il registrationToken temporaneo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Verifica Google effettuata con successo"
+                  prefilledData:
+                    type: object
+                    required:
+                      - email
+                      - name
+                      - surname
+                    properties:
+                      email:
+                        type: string
+                        format: email
+                        description: Email istituzionale estratta dall'account Google.
+                        example: "mario.rossi@itismarconi.edu"
+                      name:
+                        type: string
+                        description: Nome estratto dall'account Google.
+                        example: "Mario"
+                      surname:
+                        type: string
+                        description: Cognome estratto dall'account Google.
+                        example: "Rossi"
+                  schoolInfo:
+                    type: object
+                    required:
+                      - schoolId
+                      - schoolName
+                      - schoolType
+                    properties:
+                      schoolId:
+                        type: string
+                        description: Identificativo univoco della scuola associata nel sistema.
+                        example: "60c72b2f9b1d8b2d88f34e5a"
+                      schoolName:
+                        type: string
+                        description: Nome dell'istituto scolastico.
+                        example: "Istituto Tecnico Industriale Statale G. Marconi"
+                      schoolType:
+                        type: string
+                        description: Tipologia di scuola.
+                        enum: [superiore, università]
+                        example: "superiore"
+                  registrationToken:
+                    type: string
+                    description: Token temporaneo firmato da utilizzare per la richiesta successiva di completamento della registrazione.
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Token Google mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token Google non valido o scaduto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Dominio scolastico non presente nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email già registrata nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/complete-registration:
+    post:
+      tags:
+        - Students
+      summary: Completamento registrazione studente
+      description: |
+        Completa la registrazione dello studente validando il registrationToken temporaneo, salvando i dati obbligatori
+        (data di nascita, corso di studi, livello target) ed eventuali dati facoltativi (immagine profilo, descrizione).
+        Restituisce il profilo dello studente creato e un token JWT di sessione (AC-US01-02, AC-US01-03, AC-US01-04).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - registrationToken
+                - name
+                - surname
+                - birthDate
+                - degreeCourse
+                - targetLevel
+              properties:
+                registrationToken:
+                  type: string
+                  description: Token temporaneo ottenuto dalla verifica Google.
+                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                name:
+                  type: string
+                  description: Nome dello studente.
+                  example: "Mario"
+                surname:
+                  type: string
+                  description: Cognome dello studente.
+                  example: "Rossi"
+                birthDate:
+                  type: string
+                  format: date
+                  description: Data di nascita dello studente (formato YYYY-MM-DD).
+                  example: "2002-05-14"
+                degreeCourse:
+                  type: string
+                  description: Corso di studi dello studente.
+                  example: "Informatica e Telecomunicazioni"
+                targetLevel:
+                  type: string
+                  description: Livello target di studio / percorso.
+                  enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+                  example: "diploma"
+                profilePicture:
+                  type: string
+                  format: uri
+                  description: Immagine del profilo facoltativa.
+                  example: "https://example.com/profiles/mario.jpg"
+                description:
+                  type: string
+                  description: Descrizione o bio facoltativa dello studente.
+                  example: "Studente appassionato di sviluppo software e reti."
+      responses:
+        '201':
+          description: Profilo studente creato con successo, restituisce i dati dello studente e il token JWT di sessione.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Registrazione studente completata con successo"
+                  student:
+                    $ref: '#/components/schemas/Student'
+                  token:
+                    type: string
+                    description: 'Token JWT di sessione firmato il cui payload contiene { "id": "<string>", "email": "<string>", "role": "student" }.'
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Campi obbligatori mancanti/non validi o registrationToken non valido/scaduto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email già registrata nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Schools
@@ -275,6 +465,69 @@ paths:
 
 components:
   schemas:
+    Student:
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - surname
+        - birthDate
+        - degreeCourse
+        - targetLevel
+        - schoolId
+        - role
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco dello studente nel sistema.
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        email:
+          type: string
+          format: email
+          description: Email istituzionale dello studente (unica).
+          example: "mario.rossi@itismarconi.edu"
+        name:
+          type: string
+          description: Nome dello studente.
+          example: "Mario"
+        surname:
+          type: string
+          description: Cognome dello studente.
+          example: "Rossi"
+        birthDate:
+          type: string
+          format: date
+          description: Data di nascita dello studente.
+          example: "2002-05-14"
+        degreeCourse:
+          type: string
+          description: Corso di studi dello studente.
+          example: "Informatica e Telecomunicazioni"
+        targetLevel:
+          type: string
+          description: Livello target di studio / percorso.
+          enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+          example: "diploma"
+        schoolId:
+          type: string
+          description: Identificativo della scuola associata (riferimento a School).
+          example: "60c72b2f9b1d8b2d88f34e5a"
+        role:
+          type: string
+          description: Ruolo dell'utente nel sistema (valore fisso "student").
+          enum: [student]
+          example: "student"
+        profilePicture:
+          type: string
+          format: uri
+          description: Immagine del profilo facoltativa.
+          example: "https://example.com/profiles/mario.jpg"
+        description:
+          type: string
+          description: Descrizione o bio facoltativa dello studente.
+          example: "Studente appassionato di sviluppo software e reti."
+
     School:
       type: object
       required:
