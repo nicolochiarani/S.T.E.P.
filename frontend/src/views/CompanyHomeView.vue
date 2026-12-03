@@ -7,6 +7,7 @@
       </div>
       <div class="flex items-center space-x-3">
         <span v-if="loggedUser.role" class="px-4 py-1.5 bg-teal-100 text-teal-800 rounded-full text-xs font-bold uppercase tracking-wider">Ruolo: {{ loggedUser.role }}</span>
+        <button @click="$router.push('/account/settings')" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-full text-xs font-bold transition">Impostazioni account</button>
         <button @click="handleLogout" class="px-4 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-full text-xs font-bold transition">Esci</button>
       </div>
     </div>

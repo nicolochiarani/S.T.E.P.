@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import schoolRoutes from "./routes/schoolRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
+import studentRoutes from "./routes/studentRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +30,9 @@ app.use("/api/v1/schools", schoolRoutes);
 
 // Monta le routes per le aziende/enti su /api/v1/companies
 app.use("/api/v1/companies", companyRoutes);
+
+// Monta le routes per gli studenti su /api/v1/students
+app.use("/api/v1/students", studentRoutes);
 
 // Fallback SPA per il frontend
 app.get(/^(?!\/api).*/, (req, res) => {

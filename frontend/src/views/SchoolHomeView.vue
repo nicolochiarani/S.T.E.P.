@@ -5,8 +5,10 @@
         <h1 class="text-3xl font-extrabold text-teal-800">HOME PAGE</h1>
         <p class="text-gray-500 text-sm mt-1">Area riservata istituto scolastico e gestione dominio email studenti.</p>
       </div>
-      <div v-if="loggedUser.school">
+      <div v-if="loggedUser.school" class="flex items-center space-x-3">
         <span class="px-4 py-1.5 bg-teal-100 text-teal-800 rounded-full text-xs font-bold uppercase tracking-wider">Ruolo: {{ loggedUser.role }}</span>
+        <button @click="$router.push('/account/settings')" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-full text-xs font-bold transition">Impostazioni account</button>
+        <button @click="handleLogout" class="px-4 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-full text-xs font-bold transition">Esci</button>
       </div>
     </div>
 
@@ -43,7 +45,15 @@
 </template>
 
 <script setup>
-import { loggedUser } from '../states/loggedUser.js';
+import { useRouter } from 'vue-router';
+import { loggedUser, clearLoggedUser } from '../states/loggedUser.js';
+
+const router = useRouter();
+
+const handleLogout = () => {
+  clearLoggedUser();
+  router.push('/');
+};
 
 const handleSimulateUpload = () => {
   alert('Funzionalità di gestione modulistica attiva per il dominio ' + (loggedUser.school?.domain || ''));

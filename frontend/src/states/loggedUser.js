@@ -23,10 +23,10 @@ export const loggedUser = reactive(initialData);
 
 export function setLoggedUser(data) {
   loggedUser.token = data.token;
-  loggedUser.id = data.school?.id || data.company?.id || data.id;
-  loggedUser.email = data.school?.email || data.company?.email || data.email;
-  loggedUser.role = data.school?.role || data.company?.role || data.role || 'school';
-  loggedUser.school = data.school || data.company || data;
+  loggedUser.id = data.school?.id || data.company?.id || data.student?.id || data.id;
+  loggedUser.email = data.school?.email || data.company?.email || data.student?.email || data.email;
+  loggedUser.role = data.school?.role || data.company?.role || data.student?.role || data.role || 'school';
+  loggedUser.school = data.school || data.company || data.student || data;
   
   localStorage.setItem('step_logged_user', JSON.stringify({
     token: loggedUser.token,

@@ -93,3 +93,32 @@ Questo tipo di registrazione garantisce al sistema, alle scuole e agli studenti 
 
 ### Testing
 - [x] **Test automatici (`test/registrazione-enti/`):** suite Jest + Supertest per `POST /api/v1/companies/verify-vat` e `POST /api/v1/companies/register` (`200`, `201`, `400`, `404`, `409`), verifica hash password e non regressione con `US-01` e `US-04`.
+
+## US-01 — Registrazione e verifica utente (studente) tramite e-mail istituzionale
+
+* **Collegamenti:** RF01; UC-01
+* **Story Points:** 5
+* **Valore:** 4
+* **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come utente sconosciuto al sistema, voglio potermi registrare come studente e verificare la mia identità tramite credenziali istituzionali in modo da poter utilizzare il sistema S.T.E.P per la ricerca di tirocini.
+
+**Descrizione / Valore di business:**
+Questo tipo di registrazione garantisce al sistema e agli altri utenti che lo studente sia verificato e permette di collegarlo direttamente al proprio istituto scolastico o universitario tramite il dominio email.
+
+### Criteri di Accettazione
+* **AC-US01-01:** Lo studente dovrà utilizzare le proprie credenziali Google d'istituto per identificarsi e verificare che il dominio della scuola sia presente nel sistema.
+* **AC-US01-02:** Lo studente dovrà verificare che i dati inseriti in automatico dal sistema siano corretti e aggiungere quelli obbligatori (`birthDate`, `degreeCourse`, `targetLevel`).
+* **AC-US01-03:** Tra i dati di registrazione ci saranno dei dati facoltativi (`profilePicture`, `description`) che lo studente può scegliere se inserire.
+* **AC-US01-04:** Se la registrazione va a buon fine viene mostrata la schermata principale del sistema (`StudentHomeView`).
+* **AC-US01-05:** Se il dominio della scuola non è presente nel sistema viene mostrato l'avviso di errore (`403`).
+
+### Task Tecnici Implementati
+* **[BE-01] Modello Dati (`src/models/student.js`):** Definizione schema Mongoose `Student` con riferimento `schoolId`, campi obbligatori/facoltativi e vincolo di unicità globale dell'email.
+* **[BE-02] Sicurezza & Token (`src/utils/crypto.js`):** Normalizzazione del dominio scolastico (`normalizeDomain`), emissione/verifica del `registrationToken` temporaneo HMAC-SHA256 e firma del JWT di sessione.
+* **[BE-03] API & Controller (`src/controllers/studentController.js`, `src/routes/studentRoutes.js`):** Implementazione degli endpoint `POST /api/v1/students/verify-google` (verifica ID token Google su `GOOGLE_CLIENT_ID` e check dominio su `School`) e `POST /api/v1/students/complete-registration`.
+* **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa degli endpoint, payload, enum e codici di risposta (`200`, `201`, `400`, `401`, `403`, `409`) per US-01.
+* **[FE-01] Flusso Autenticazione & Registrazione (`StudentGoogleAuthView.vue`, `StudentRegisterView.vue`):** Integrazione Google Identity Services (`VITE_GOOGLE_CLIENT_ID`), precompilazione anagrafica da Google, badge istituto verificato, validazione form e anteprima avatar live.
+* **[FE-02] Home Page Studente & Navigazione (`StudentHomeView.vue`, `AccountSettingsView.vue`, `router/index.js`):** Redirect post-registrazione alla home studente e inserimento del pulsante *Impostazioni account* nell'header di tutte le home page.
+* **[QA-01] Suite di Test (`test/autenticazione/`):** Test unitari (`[UNIT]`) e di integrazione (`[INT]` con Supertest) a copertura di tutti i criteri di accettazione e dei casi d'errore.
