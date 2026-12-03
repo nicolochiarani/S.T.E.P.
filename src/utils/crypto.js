@@ -62,7 +62,7 @@ export function normalizeDomain(inputDomain) {
   return domain;
 }
 
-// 3. Generazione e verifica token JWT di sessione
+// 3. Generazione e verifica token JWT di sessione e token temporanei
 export function signToken(payload, secret = process.env.JWT_SECRET || "default_jwt_secret_step", expiresIn = "7d") {
   const jwtSecret = secret || process.env.JWT_SECRET || "default_jwt_secret_step";
   const tokenPayload = {
@@ -77,6 +77,32 @@ export function verifyToken(token) {
   const secret = process.env.JWT_SECRET || "default_jwt_secret_step";
   try {
     return jwt.verify(token, secret);
+  } catch (error) {
+    return null;
+  }
+}
+
+export function signRegistrationToken(payload, secret = process.env.JWT_SECRET || "default_jwt_secret_step", expiresIn = "15m") {
+  const jwtSecret = secret || process.env.JWT_SECRET || "default_jwt_secret_step";
+  const tokenPayload = {
+    email: payload.email,
+    name: payload.name,
+    surname: payload.surname,
+    schoolId: payload.schoolId,
+    schoolName: payload.schoolName,
+    type: "registration",
+  };
+  return jwt.sign(tokenPayload, jwtSecret, { expiresIn });
+}
+
+export function verifyRegistrationToken(token) {
+  const secret = process.env.JWT_SECRET || "default_jwt_secret_step";
+  try {
+    const decoded = jwt.verify(token, secret);
+    if (!decoded || decoded.type !== "registration") {
+      return null;
+    }
+    return decoded;
   } catch (error) {
     return null;
   }
