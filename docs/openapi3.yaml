@@ -1,16 +1,24 @@
 openapi: 3.0.3
 info:
-  title: S.T.E.P. API - Registrazione Scuola (US-04)
+  title: S.T.E.P. API - Registrazione Scuola e Azienda/Ente (US-03, US-04)
   version: 1.0.0
   description: |
-    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA e creazione del dominio per utenti Scuola (US-04 / RF04 / UC-03).
+    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA e creazione del dominio per utenti Scuola (US-04) e Azienda/Ente (US-03).
 servers:
   - url: http://localhost:3000/api/v1
     description: Server di sviluppo locale
 
+tags:
+  - name: Schools
+    description: Operazioni relative alle scuole (US-04)
+  - name: Companies
+    description: Operazioni relative alle aziende ed enti (US-03)
+
 paths:
   /schools/verify-vat:
     post:
+      tags:
+        - Schools
       summary: Verifica esistenza Partita IVA Scuola
       description: Verifica preventivamente se la Partita IVA inserita esiste sul registro/anagrafica di riferimento e appartiene a una scuola.
       requestBody:
@@ -55,6 +63,8 @@ paths:
 
   /schools/register:
     post:
+      tags:
+        - Schools
       summary: Registrazione utente Scuola e creazione dominio
       description: |
         Registra un nuovo utente Scuola validando la Partita IVA, inserendo i dati anagrafici, l'email, la password
@@ -138,6 +148,131 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /companies/verify-vat:
+    post:
+      tags:
+        - Companies
+      summary: Verifica esistenza Partita IVA Azienda/Ente
+      description: Verifica preventivamente la validità formale e l'esistenza di una Partita IVA per la registrazione di un'azienda/ente (AC-US03-01, AC-US03-04).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vatNumber
+              properties:
+                vatNumber:
+                  type: string
+                  description: Partita IVA dell'azienda/ente da verificare.
+                  example: "98765432109"
+      responses:
+        '200':
+          description: Partita IVA valida ed esistente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Partita IVA valida ed esistente"
+        '400':
+          description: Partita IVA mancante o formato non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Partita IVA non trovata / non esistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /companies/register:
+    post:
+      tags:
+        - Companies
+      summary: Registrazione utente Azienda/Ente
+      description: Registra un nuovo account azienda/ente nel sistema (AC-US03-02, AC-US03-04, AC-US03-05).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vatNumber
+                - name
+                - email
+                - password
+              properties:
+                vatNumber:
+                  type: string
+                  description: Partita IVA dell'azienda/ente.
+                  example: "98765432109"
+                name:
+                  type: string
+                  description: Nome o ragione sociale dell'azienda/ente.
+                  example: "Tech Innovations S.r.l."
+                email:
+                  type: string
+                  format: email
+                  description: Email dell'account azienda/ente (unica).
+                  example: "info@techinnovations.it"
+                password:
+                  type: string
+                  format: password
+                  description: Password in chiaro da associare all'account.
+                  example: "PasswordAzienda123!"
+                profilePicture:
+                  type: string
+                  format: uri
+                  description: Immagine del profilo o logo facoltativo.
+                description:
+                  type: string
+                  description: Descrizione facoltativa dell'azienda/ente.
+      responses:
+        '201':
+          description: Account azienda/ente creato con successo, restituisce i dati dell'azienda (senza passwordHash, role) e il token JWT coerente con US-04.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Azienda registrata con successo"
+                  company:
+                    $ref: '#/components/schemas/Company'
+                  token:
+                    type: string
+                    description: 'Token JWT di sessione firmato il cui payload contiene { "id": "<string>", "email": "<string>", "role": "company" }.'
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Uno o più campi obbligatori mancanti o Partita IVA non valida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Partita IVA non esistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email o Partita IVA già registrata nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     School:
@@ -189,6 +324,89 @@ components:
         description:
           type: string
           description: Descrizione facoltativa.
+
+    Company:
+      type: object
+      required:
+        - id
+        - vatNumber
+        - name
+        - email
+        - role
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco dell'azienda/ente nel sistema.
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        vatNumber:
+          type: string
+          description: Partita IVA dell'azienda/ente (univoca).
+          example: "98765432109"
+        name:
+          type: string
+          description: Nome o ragione sociale dell'azienda/ente.
+          example: "Tech Innovations S.r.l."
+        email:
+          type: string
+          format: email
+          description: Email dell'account azienda/ente (unica).
+          example: "info@techinnovations.it"
+        role:
+          type: string
+          description: Ruolo dell'utente nel sistema (valore fisso "company").
+          enum: [company]
+          example: "company"
+        profilePicture:
+          type: string
+          format: uri
+          description: Immagine del profilo o logo facoltativo.
+        description:
+          type: string
+          description: Descrizione facoltativa dell'azienda/ente.
+
+    VerifyVatRequest:
+      type: object
+      required:
+        - vatNumber
+      properties:
+        vatNumber:
+          type: string
+          description: Partita IVA da verificare.
+          example: "98765432109"
+
+    CompanyRegisterRequest:
+      type: object
+      required:
+        - vatNumber
+        - name
+        - email
+        - password
+      properties:
+        vatNumber:
+          type: string
+          description: Partita IVA dell'azienda/ente.
+          example: "98765432109"
+        name:
+          type: string
+          description: Nome o ragione sociale dell'azienda/ente.
+          example: "Tech Innovations S.r.l."
+        email:
+          type: string
+          format: email
+          description: Email dell'account azienda/ente.
+          example: "info@techinnovations.it"
+        password:
+          type: string
+          format: password
+          description: Password in chiaro da associare all'account.
+          example: "PasswordAzienda123!"
+        profilePicture:
+          type: string
+          format: uri
+          description: Immagine del profilo o logo facoltativo.
+        description:
+          type: string
+          description: Descrizione facoltativa dell'azienda/ente.
 
     ErrorResponse:
       type: object

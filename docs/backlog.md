@@ -40,4 +40,56 @@
   - `POST /api/v1/schools/register` (`201`, `400`, `409`)
 
 ### Frontend
-- [ ] **Vista Verifica P.IVA (`frontend/src/views/VatVerificationView.
+- [ ] **Vista Verifica P.IVA (`frontend/src/views/VatVerificationView).
+
+
+# Backlog – US-03: Registrazione e verifica di un utente azienda/ente nel sistema
+
+## Riepilogo User Story
+
+| Campo | Dettaglio |
+| :--- | :--- |
+| **ID** | `US-03` |
+| **Titolo** | Registrazione e verifica di un utente azienda/ente nel sistema |
+| **Collegamenti** | `RF03`, `UC-02` |
+| **Story Points** | `4` |
+| **Valore** | `4` |
+| **Attore** | Azienda / Ente (`company`) |
+| **Mockup di riferimento** | `MU-Fig.4` (Verifica P.IVA), `MU-Fig.5` (Registrazione Azienda/Ente) |
+| **Dipendenze** | Condivide il flusso di verifica Partita IVA con `US-04` (senza creazione di domini scolastici) |
+
+---
+
+## User Story
+**Come** azienda o ente **voglio** potermi registrare nel sistema e verificare la mia identità tramite Partita IVA **in modo da** poter accedere alla piattaforma e pubblicare opportunità di tirocinio o progetti per scuole e studenti.
+
+## Descrizione e Valore di Business
+Questo tipo di registrazione garantisce al sistema, alle scuole e agli studenti l'autenticità delle aziende e degli enti iscritti tramite verifica della Partita IVA, consentendo la creazione di un account aziendale dedicato senza associare o generare domini email scolastici.
+
+---
+
+## Criteri di Accettazione
+- **AC-US03-01:** L’utente inserisce nello spazio apposito la Partita IVA e il sistema ne verifica la validità formale e l'esistenza (`200`), proseguendo verso il form di registrazione aziendale senza richiedere o creare domini scolastici.
+- **AC-US03-02:** Viene chiesto all’utente di inserire i dati anagrafici dell'azienda/ente (`name`), l'email, la password (salvata esclusivamente come hash tramite `node:crypto`) e gli eventuali campi facoltativi (`profilePicture`, `description`), registrando l'account (`201`) e rilasciando il token JWT di sessione.
+- **AC-US03-03:** La sessione dell'azienda/ente viene salvata nello stato reattivo e in `localStorage`, reindirizzando automaticamente l'utente alla schermata principale dedicata (`CompanyHomeView.vue`).
+- **AC-US03-04:** Se la Partita IVA non esiste (`404`) o è formalmente non valida (`400`), il sistema mostra l’avviso di errore e impedisce di proseguire.
+- **AC-US03-05:** Se mancano campi obbligatori (`400`) oppure se email o Partita IVA risultano già registrate nelle collezioni `Company` o `School` (`409`), il sistema mostra un messaggio di errore appropriato.
+
+---
+
+## Task di Implementazione (Sprint Backlog)
+
+### Backend
+- [x] **Modello `Company` (`src/models/company.js`):** schema e validazione campi obbligatori (`vatNumber` unico, `name`, `email` unica, `passwordHash`, `role` con default `"company"`) e facoltativi (`profilePicture`, `description`).
+- [x] **Servizio verifica P.IVA (`src/utils/vat.js`):** riutilizzo ed estensione della verifica Partita IVA condivisa con `US-04` con gestione `400`/`404` (`AC-US03-01`, `AC-US03-04`).
+- [x] **Sicurezza e autenticazione (`src/utils/crypto.js`):** hashing password con `node:crypto` (`hashPassword`) e generazione token JWT di sessione (`signToken`) (`AC-US03-02`).
+- [x] **Controller e Endpoint REST (`src/controllers/companyController.js`, `src/routes/companyRoutes.js`, `src/app.js`):** implementazione di `POST /api/v1/companies/verify-vat` (`200`/`400`/`404`) e `POST /api/v1/companies/register` (`201`/`400`/`404`/`409`) con controllo conflitti su `Company` e `School` (`AC-US03-01` – `AC-US03-05`).
+- [x] **Specifiche OpenAPI (`docs/openapi3.yaml`):** aggiornamento dei contratti API per verifica Partita IVA e registrazione azienda/ente.
+
+### Frontend
+- [x] **Verifica Partita IVA (`frontend/src/views/VatVerificationView.vue` – `MU-Fig.4`):** condivisione del form di verifica Partita IVA con gestione avviso di errore (`400`/`404`) e instradamento alla registrazione (`AC-US03-01`, `AC-US03-04`).
+- [x] **Registrazione Azienda/Ente (`frontend/src/views/SchoolRegisterView.vue` – `MU-Fig.5`):** collegamento del flusso ruolo azienda/ente via `fetch()` a `POST /api/v1/companies/register`, gestione errori (`400`/`404`/`409`), salvataggio sessione in stato reattivo + `localStorage` e redirect (`AC-US03-02`, `AC-US03-03`, `AC-US03-05`).
+- [x] **Home Page Azienda e Routing (`frontend/src/views/CompanyHomeView.vue`, `frontend/src/router/index.js`, `frontend/src/states/loggedUser.js`):** creazione della dashboard dedicata all'azienda/ente sul modello di `SchoolHomeView.vue`, configurazione rotta e guardie di navigazione per `role === "company"` (`AC-US03-03`).
+
+### Testing
+- [x] **Test automatici (`test/registrazione-enti/`):** suite Jest + Supertest per `POST /api/v1/companies/verify-vat` e `POST /api/v1/companies/register` (`200`, `201`, `400`, `404`, `409`), verifica hash password e non regressione con `US-01` e `US-04`.

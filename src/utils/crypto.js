@@ -63,14 +63,14 @@ export function normalizeDomain(inputDomain) {
 }
 
 // 3. Generazione e verifica token JWT di sessione
-export function signToken(payload, expiresIn = "7d") {
-  const secret = process.env.JWT_SECRET || "default_jwt_secret_step";
+export function signToken(payload, secret = process.env.JWT_SECRET || "default_jwt_secret_step", expiresIn = "7d") {
+  const jwtSecret = secret || process.env.JWT_SECRET || "default_jwt_secret_step";
   const tokenPayload = {
     id: payload.id,
     email: payload.email,
-    role: payload.role || "school",
+    role: payload.role || "company",
   };
-  return jwt.sign(tokenPayload, secret, { expiresIn });
+  return jwt.sign(tokenPayload, jwtSecret, { expiresIn });
 }
 
 export function verifyToken(token) {

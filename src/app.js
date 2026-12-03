@@ -5,6 +5,7 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import schoolRoutes from "./routes/schoolRoutes.js";
+import companyRoutes from "./routes/companyRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,6 +26,9 @@ app.get("/", (req, res) => {
 
 // Monta le routes per la scuola su /api/v1/schools
 app.use("/api/v1/schools", schoolRoutes);
+
+// Monta le routes per le aziende/enti su /api/v1/companies
+app.use("/api/v1/companies", companyRoutes);
 
 // Fallback SPA per il frontend
 app.get(/^(?!\/api).*/, (req, res) => {

@@ -1,11 +1,22 @@
 import { verifyVatService } from "../utils/vat.js";
 import { hashPassword, normalizeDomain, signToken } from "../utils/crypto.js";
 import { School } from "../models/school.js";
+import { Company } from "../models/company.js";
 
 export async function verifyVat(req, res) {
   try {
     const { vatNumber } = req.body;
     const result = await verifyVatService(vatNumber);
+    const cleanVat = result.vatNumber;
+
+    // Controlla se la Partita IVA è già registrata sia nel DB delle scuole che in quello delle aziende
+    const existingSchool = await School.findOne({ vatNumber: cleanVat });
+    const existingCompany = await Company.findOne({ vatNumber: cleanVat });
+
+    if (existingSchool || existingCompany) {
+      return res.status(409).json({ error: "Partita IVA già registrata nel sistema" });
+    }
+
     return res.status(200).json({
       valid: result.valid,
       message: result.message || "Partita IVA valida e appartenente a una scuola",
@@ -47,8 +58,8 @@ export async function registerSchool(req, res) {
       return res.status(status).json({ error: err.message || "Partita IVA non valida o non trovata" });
     }
 
-    // Verifica se esiste già un record con la stessa P.IVA, email o dominio
-    const existing = await School.findOne({
+    // Verifica se esiste già un record con la stessa P.IVA, email o dominio sia in School che in Company
+    const existingSchool = await School.findOne({
       $or: [
         { vatNumber: vatResult.vatNumber },
         { email: normalizedEmail },
@@ -56,7 +67,14 @@ export async function registerSchool(req, res) {
       ],
     });
 
-    if (existing) {
+    const existingCompany = await Company.findOne({
+      $or: [
+        { vatNumber: vatResult.vatNumber },
+        { email: normalizedEmail },
+      ],
+    });
+
+    if (existingSchool || existingCompany) {
       return res.status(409).json({ error: "Email, Partita IVA o dominio istituzionale già registrati nel sistema" });
     }
 
@@ -64,7 +82,7 @@ export async function registerSchool(req, res) {
 
     const newSchool = new School({
       vatNumber: vatResult.vatNumber,
-      name: name.trim(),
+      name: name.name || name.trim(),
       schoolType,
       domain: normalizedDomain,
       email: normalizedEmail,
