@@ -42,8 +42,6 @@ export async function verifyVatService(vatNumber, fetchFn = global.fetch) {
 
   const cleanVat = syntaxCheck.cleanVat;
 
-  // Eliminata la chiamata API esterna VIES: la verifica avviene interamente 
-  // in locale tramite l'algoritmo di validazione sintattica/checksum a 11 cifre.
   let schoolType = "superiore";
   if (cleanVat.startsWith("02")) {
     schoolType = "università";
@@ -52,7 +50,7 @@ export async function verifyVatService(vatNumber, fetchFn = global.fetch) {
   return {
     valid: true,
     vatNumber: cleanVat,
-    name: "Istituto Scolastico Verificato",
+    name: "Ente Verificato",
     address: "Italia",
     schoolType,
     message: "Partita IVA validata con successo tramite controllo formale"
