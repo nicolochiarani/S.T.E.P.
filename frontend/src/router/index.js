@@ -1,8 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoginView from '../views/LoginView.vue';
 import VatVerificationView from '../views/VatVerificationView.vue';
-import SchoolRegisterView from '../views/SchoolRegisterView.vue';
+import EnteRegisterView from '../views/EnteRegisterView.vue';
 import SchoolHomeView from '../views/SchoolHomeView.vue';
+import CompanyHomeView from '../views/CompanyHomeView.vue';
 import { loggedUser } from '../states/loggedUser.js';
 
 const routes = [
@@ -19,7 +20,7 @@ const routes = [
   {
     path: '/register-school',
     name: 'SchoolRegister',
-    component: SchoolRegisterView,
+    component: EnteRegisterView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.tempVatData) {
         next('/verify-vat');
@@ -32,6 +33,18 @@ const routes = [
     path: '/school/dashboard',
     name: 'SchoolHome',
     component: SchoolHomeView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token) {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/dashboard',
+    name: 'CompanyHome',
+    component: CompanyHomeView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token) {
         next('/');

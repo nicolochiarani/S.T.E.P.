@@ -7,6 +7,17 @@ export async function verifyVat(req, res) {
   try {
     const { vatNumber } = req.body;
     const result = await verifyVatService(vatNumber);
+
+    const cleanVat = result.vatNumber;
+
+    // Controlla se la Partita IVA è già registrata nel DB delle aziende o delle scuole
+    const existingCompany = await Company.findOne({ vatNumber: cleanVat });
+    const existingSchool = await School.findOne({ vatNumber: cleanVat });
+
+    if (existingCompany || existingSchool) {
+      return res.status(409).json({ error: "Partita IVA già registrata nel sistema" });
+    }
+
     return res.status(200).json({
       valid: result.valid,
       message: result.message || "Partita IVA valida ed esistente",

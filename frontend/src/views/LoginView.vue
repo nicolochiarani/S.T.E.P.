@@ -100,6 +100,8 @@ const handleLogin = async () => {
     setLoggedUser(data);
     if (data.role === 'school' || data.school) {
       router.push('/school/dashboard');
+    } else if (data.role === 'company' || data.company?.role === 'company') {
+      router.push('/company/dashboard');
     } else {
       router.push('/');
     }
