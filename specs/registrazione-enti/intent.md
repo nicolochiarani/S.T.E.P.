@@ -1,5 +1,5 @@
 # Intent: Registrazione e verifica utenti Azienda/Ente e Scuola
-Autore: studente. Stato: bozza.
+Autore: studente.
 
 ## Problema
 Le Aziende/Enti e le Scuole devono potersi registrare nel sistema verificando preventivamente la propria identità tramite Partita IVA (sul Registro delle Imprese / anagrafica di riferimento). Per le Aziende/Enti, la registrazione permette di aggiungere e pubblicare offerte di tirocinio. Per le Scuole, la registrazione consente di creare il proprio dominio scolastico (dominio email istituzionale obbligatorio per l'accesso dei propri studenti), caricare la modulistica dei tirocini e gestire l'approvazione dei percorsi, garantendo che tali enti esistano realmente.
