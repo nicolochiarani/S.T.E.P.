@@ -36,6 +36,10 @@ export async function registerCompany(req, res) {
       return res.status(400).json({ error: "Campi obbligatori mancanti" });
     }
 
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ error: "La password deve contenere almeno 6 caratteri" });
+    }
+
     const cleanVat = String(vatNumber).trim().replace(/^it/i, "");
     const normalizedEmail = email.trim().toLowerCase();
 

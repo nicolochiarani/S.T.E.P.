@@ -179,12 +179,12 @@ describe("US-02 – Login & Authentication API Integration Tests", () => {
     expect(resRegistered.status).toBe(200);
     expect(resRegistered.body).toHaveProperty("message");
 
-    // Email non registrata -> 200 neutro (sicurezza anti-enumerazione)
+    // Email non registrata -> 404 (richiesto da specifica)
     const resUnregistered = await request(app)
       .post("/api/v1/auth/forgot-password")
       .send({ email: "ghost@school.edu" });
-    expect(resUnregistered.status).toBe(200);
-    expect(resUnregistered.body).toHaveProperty("message");
+    expect(resUnregistered.status).toBe(404);
+    expect(resUnregistered.body).toHaveProperty("error");
   });
 
   test("POST /api/v1/auth/reset-password updates password successfully and allows login with new password (AC-US02-05)", async () => {

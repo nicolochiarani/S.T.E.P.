@@ -9,6 +9,8 @@ import StudentGoogleAuthView from '../views/StudentGoogleAuthView.vue';
 import StudentRegisterView from '../views/StudentRegisterView.vue';
 import StudentHomeView from '../views/StudentHomeView.vue';
 import AccountSettingsView from '../views/AccountSettingsView.vue';
+import ProfileAreaView from '../views/ProfileAreaView.vue';
+import EditProfileView from '../views/EditProfileView.vue';
 import { loggedUser } from '../states/loggedUser.js';
 
 const routes = [
@@ -94,8 +96,24 @@ const routes = [
   },
   {
     path: '/account/settings',
-    name: 'AccountSettings',
-    component: AccountSettingsView,
+    redirect: '/profile',
+  },
+  {
+    path: '/profile',
+    name: 'ProfileArea',
+    component: ProfileAreaView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token) {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/profile/edit',
+    name: 'EditProfile',
+    component: EditProfileView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token) {
         next('/');
