@@ -1,14 +1,16 @@
 openapi: 3.0.3
 info:
-  title: S.T.E.P. API - Registrazione Scuola, Azienda/Ente e Studente (US-01, US-03, US-04)
+  title: S.T.E.P. API - Registrazione e Autenticazione (US-01, US-02, US-03, US-04)
   version: 1.0.0
   description: |
-    API OpenAPI 3.0.3 per la gestione della registrazione e verifica dell'identità tramite Partita IVA, creazione del dominio per utenti Scuola (US-04), Azienda/Ente (US-03) e autenticazione/registrazione studente tramite Google istituzionale (US-01).
+    API OpenAPI 3.0.3 per la gestione della registrazione, verifica dell'identità tramite Partita IVA, creazione del dominio per utenti Scuola (US-04), Azienda/Ente (US-03), autenticazione/registrazione studente tramite Google istituzionale (US-01) e autenticazione/recupero password (US-02).
 servers:
   - url: http://localhost:3000/api/v1
     description: Server di sviluppo locale
 
 tags:
+  - name: Authentication
+    description: Operazioni di autenticazione unificata, login Google e recupero password (US-02)
   - name: Students
     description: Operazioni relative agli studenti (US-01)
   - name: Schools
@@ -17,6 +19,235 @@ tags:
     description: Operazioni relative alle aziende ed enti (US-03)
 
 paths:
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login unificato per Scuola e Azienda
+      description: |
+        Autentica un utente (School o Company) tramite email e password. Restituisce il token JWT di sessione e i dati essenziali del profilo con il rispettivo ruolo ("school" o "company") (US-02).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Email associata all'account.
+                  example: presidenza@itismarconi.edu
+                password:
+                  type: string
+                  format: password
+                  description: Password dell'account.
+                  example: PasswordSicura123!
+      responses:
+        "200":
+          description: Autenticazione riuscita, restituisce il token JWT e i dati del profilo utente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login effettuato con successo
+                  token:
+                    type: string
+                    description: Token JWT di sessione firmato.
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  user:
+                    type: object
+                    required:
+                      - id
+                      - email
+                      - name
+                      - role
+                    properties:
+                      id:
+                        type: string
+                        example: 60c72b2f9b1d8b2d88f34e5a
+                      email:
+                        type: string
+                        format: email
+                        example: presidenza@itismarconi.edu
+                      name:
+                        type: string
+                        example: Istituto Tecnico Industriale Statale G. Marconi
+                      role:
+                        type: string
+                        enum:
+                          - school
+                          - company
+                        example: school
+                      vatNumber:
+                        type: string
+                        example: "12345678901"
+                      profilePicture:
+                        type: string
+                        format: uri
+                        example: https://example.com/profiles/school.jpg
+        "400":
+          description: Campi obbligatori mancanti o formato email non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Credenziali non valide o account non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/google-login:
+    post:
+      tags:
+        - Authentication
+      summary: Login unificato con Google SSO per Studenti già registrati
+      description: |
+        Autentica uno studente già registrato tramite token Google SSO (idToken / credential) (US-02, US-01).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - idToken
+              properties:
+                idToken:
+                  type: string
+                  description: Token Google ID token o credential ricevuto dal client dopo l'autenticazione Google.
+                  example: eyJhbGciOiJSUzI1NiIsImtpZCI6...
+                credential:
+                  type: string
+                  description: Alias o campo alternativo per il token Google credential.
+                  example: eyJhbGciOiJSUzI1NiIsImtpZCI6...
+      responses:
+        "200":
+          description: 'Autenticazione studente riuscita, restituisce il token JWT e i dati del profilo studente (role: "student").'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login Google effettuato con successo
+                  token:
+                    type: string
+                    description: Token JWT di sessione firmato.
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  user:
+                    $ref: '#/components/schemas/Student'
+        "400":
+          description: Token Google mancante.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Token Google non valido o scaduto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Studente non ancora registrato nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Richiesta invio link sicuro di reset password via email
+      description: |
+        Avvia la procedura di recupero password inviando un link sicuro via email all'utente registrato. Restituisce una risposta neutra per sicurezza (US-02).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Email associata all'account di cui recuperare la password.
+                  example: presidenza@itismarconi.edu
+      responses:
+        "200":
+          description: Richiesta presa in carico con risposta neutra (invio email se l'account esiste, senza esporre l'esistenza dell'utente).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Se l'indirizzo email è registrato, riceverai un link per il reset della password.
+        "400":
+          description: Email mancante o formato non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: Impostazione nuova password tramite token temporaneo firmato
+      description: |
+        Aggiorna la password dell'utente validando il token temporaneo firmato ricevuto via email (US-02).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - newPassword
+              properties:
+                token:
+                  type: string
+                  description: Token temporaneo di reset password ricevuto via email.
+                  example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                newPassword:
+                  type: string
+                  format: password
+                  description: Nuova password da impostare per l'account.
+                  example: NuovaPasswordSicura456!
+      responses:
+        "200":
+          description: Password aggiornata con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Password aggiornata con successo
+        "400":
+          description: Token mancante, non valido o scaduto oppure nuova password non valida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /students/verify-google:
     post:
       tags:
@@ -206,6 +437,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/verify-vat:
     post:
       tags:
         - Schools
