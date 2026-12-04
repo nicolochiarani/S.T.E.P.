@@ -8,6 +8,7 @@ import schoolRoutes from "./routes/schoolRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +38,9 @@ app.use("/api/v1/students", studentRoutes);
 
 // Monta le routes per l'autenticazione su /api/v1/auth
 app.use("/api/v1/auth", authRoutes);
+
+// Monta le routes per la gestione profilo utente su /api/v1/users
+app.use("/api/v1/users", userRoutes);
 
 // Fallback SPA per il frontend
 app.get(/^(?!\/api).*/, (req, res) => {
