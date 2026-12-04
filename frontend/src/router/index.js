@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoginView from '../views/LoginView.vue';
+import ResetPasswordView from '../views/ResetPasswordView.vue';
 import VatVerificationView from '../views/VatVerificationView.vue';
 import EnteRegisterView from '../views/EnteRegisterView.vue';
 import SchoolHomeView from '../views/SchoolHomeView.vue';
@@ -15,6 +16,11 @@ const routes = [
     path: '/',
     name: 'Login',
     component: LoginView,
+  },
+  {
+    path: '/reset-password',
+    name: 'ResetPassword',
+    component: ResetPasswordView,
   },
   {
     path: '/verify-vat',
@@ -34,6 +40,10 @@ const routes = [
     },
   },
   {
+    path: '/school/home',
+    redirect: '/school/dashboard',
+  },
+  {
     path: '/school/dashboard',
     name: 'SchoolHome',
     component: SchoolHomeView,
@@ -44,6 +54,10 @@ const routes = [
         next();
       }
     },
+  },
+  {
+    path: '/company/home',
+    redirect: '/company/dashboard',
   },
   {
     path: '/company/dashboard',
@@ -61,6 +75,10 @@ const routes = [
     path: '/register/student',
     name: 'StudentGoogleAuth',
     component: StudentGoogleAuthView,
+  },
+  {
+    path: '/student/home',
+    redirect: '/student/dashboard',
   },
   {
     path: '/student/dashboard',

@@ -22,11 +22,12 @@ if (storedUser) {
 export const loggedUser = reactive(initialData);
 
 export function setLoggedUser(data) {
+  const entity = data.school || data.company || data.student || data.user || data;
   loggedUser.token = data.token;
-  loggedUser.id = data.school?.id || data.company?.id || data.student?.id || data.id;
-  loggedUser.email = data.school?.email || data.company?.email || data.student?.email || data.email;
-  loggedUser.role = data.school?.role || data.company?.role || data.student?.role || data.role || 'school';
-  loggedUser.school = data.school || data.company || data.student || data;
+  loggedUser.id = entity.id || entity._id;
+  loggedUser.email = entity.email;
+  loggedUser.role = entity.role || data.role || 'school';
+  loggedUser.school = entity;
   
   localStorage.setItem('step_logged_user', JSON.stringify({
     token: loggedUser.token,
