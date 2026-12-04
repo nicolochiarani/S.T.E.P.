@@ -107,3 +107,30 @@ export function verifyRegistrationToken(token) {
     return null;
   }
 }
+
+// 4. Token di reset password temporanei firmati (US-02)
+export function signResetPasswordToken(payload, secret = process.env.JWT_SECRET || "default_jwt_secret_step", expiresInSeconds = 900) {
+  const jwtSecret = secret || process.env.JWT_SECRET || "default_jwt_secret_step";
+  const tokenPayload = {
+    id: payload.id,
+    email: payload.email,
+    role: payload.role,
+    purpose: "password-reset",
+  };
+  // expiresInSeconds o stringa (es. '15m')
+  const expiresIn = typeof expiresInSeconds === "number" ? `${Math.floor(expiresInSeconds / 60)}m` : expiresInSeconds;
+  return jwt.sign(tokenPayload, jwtSecret, { expiresIn });
+}
+
+export function verifyResetPasswordToken(token, secret = process.env.JWT_SECRET || "default_jwt_secret_step") {
+  const jwtSecret = secret || process.env.JWT_SECRET || "default_jwt_secret_step";
+  try {
+    const decoded = jwt.verify(token, jwtSecret);
+    if (!decoded || decoded.purpose !== "password-reset") {
+      return null;
+    }
+    return decoded;
+  } catch (error) {
+    return null;
+  }
+}
