@@ -8,7 +8,7 @@
         </div>
         <div class="absolute left-1/2 transform -translate-x-1/2 text-center">
           <span class="text-2xl font-black text-teal-900 tracking-tight">S.T.E.P.</span>
-          <span class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Sistema Tirocini e Percorsi</span>
+          <span class="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Sistema Tirocini ed Esperienze Professionali</span>
         </div>
         <div v-if="loggedUser.token" class="flex items-center space-x-4">
           <span class="text-sm font-medium text-gray-700 hidden sm:inline">{{ loggedUser.email }}</span>

@@ -122,3 +122,34 @@ Questo tipo di registrazione garantisce al sistema e agli altri utenti che lo st
 * **[FE-01] Flusso Autenticazione & Registrazione (`StudentGoogleAuthView.vue`, `StudentRegisterView.vue`):** Integrazione Google Identity Services (`VITE_GOOGLE_CLIENT_ID`), precompilazione anagrafica da Google, badge istituto verificato, validazione form e anteprima avatar live.
 * **[FE-02] Home Page Studente & Navigazione (`StudentHomeView.vue`, `AccountSettingsView.vue`, `router/index.js`):** Redirect post-registrazione alla home studente e inserimento del pulsante *Impostazioni account* nell'header di tutte le home page.
 * **[QA-01] Suite di Test (`test/autenticazione/`):** Test unitari (`[UNIT]`) e di integrazione (`[INT]` con Supertest) a copertura di tutti i criteri di accettazione e dei casi d'errore.
+
+---
+
+## US-02 — Login di un utente qualsiasi sulla piattaforma
+
+- **Collegamenti:** RF02; UC-02
+- **Story Points:** 3
+- **Valore:** 3
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come utente già registrato voglio poter accedere al sistema usando le mie credenziali di accesso in modo da usufruire dei servizi offerti dalla piattaforma.
+
+**Descrizione / Valore di business:**
+Questo tipo di accesso rende unica la procedura di accesso per tutti gli utenti del sistema.
+
+### Criteri di Accettazione
+- **AC-US02-01:** L’utente inserisce le proprie credenziali di accesso nel sistema.
+- **AC-US02-02:** Se le credenziali corrispondono a un account già presente nel sistema l’accesso va a buon fine.
+- **AC-US02-03:** Al termine del login il sistema indirizza l’utente alla pagina principale.
+- **AC-US02-04:** Se le credenziali non corrispondono a nessun account il sistema mostra l’avviso di errore.
+- **AC-US02-05:** L’utente se si è scordato la password può richiedere la modifica di essa, questo viene fatto in modo sicuro attraverso un link spedito per email in modo sicuro.
+
+### Task Tecnici Implementati
+- **[BE-01] Modelli Dati (`src/models/student.js`, `src/models/company.js`, `src/models/school.js`):** Riutilizzo dei modelli esistenti per la verifica delle credenziali (`email`, `passwordHash`, `role`) senza introdurre nuove collezioni.
+- **[BE-02] Sicurezza & Token (`src/utils/crypto.js`):** Verifica password (`verifyPassword`), firma JWT di sessione (`signToken`) ed emissione/validazione dei token temporanei firmati a scadenza breve con claim `purpose: 'password-reset'` (`signResetPasswordToken`, `verifyResetPasswordToken`).
+- **[BE-03] Servizio Email (`src/utils/mailer.js`):** Implementazione di `sendResetPasswordEmail(to, resetLink)` tramite `nodemailer` configurato via `.env` con fallback sicuro `jsonTransport` in ambiente locale e di test.
+- **[BE-04] API & Controller (`src/controllers/authController.js`, `src/routes/authRoutes.js`, `src/app.js`):** Implementazione degli endpoint `POST /api/v1/auth/login`, `POST /api/v1/auth/google-login`, `POST /api/v1/auth/forgot-password` e `POST /api/v1/auth/reset-password` con gestione stati `200`, `400`, `401`, `404`.
+- **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `Authentication` dei 4 endpoint della US-02, relativi payload e risposte.
+- **[FE-01] Login Unificato & Reset Password (`LoginView.vue`, `ResetPasswordView.vue`, `loggedUser.js`, `router/index.js`):** Implementazione del login unificato (`MU-Fig.1`), flusso completo di richiesta link e impostazione nuova password (`MU-Fig.2`), persistenza sessione in `localStorage` e redirect automatico verso `StudentHomeView`, `CompanyHomeView` o `SchoolHomeView`.
+- **[QA-01] Suite di Test (`test/autenticazione/`):** Test unitari (`[UNIT]`) su `CryptoUtils`/`MailerUtils` e test di integrazione (`[INT]` con Supertest) su tutti gli endpoint `/api/v1/auth/*` a copertura di `AC-US02-01` – `AC-US02-05`.
