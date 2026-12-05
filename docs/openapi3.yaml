@@ -19,6 +19,8 @@ tags:
     description: Operazioni relative alle aziende ed enti (US-03)
   - name: Users
     description: Operazioni di gestione del profilo personale e dell'account utente (US-05)
+  - name: Internships
+    description: Operazioni relative alle offerte di tirocinio (US-11)
 
 paths:
   /auth/login:
@@ -850,6 +852,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /internships:
+    post:
+      tags:
+        - Internships
+      summary: Creazione e pubblicazione di un'offerta di tirocinio
+      description: |
+        Consente a un'azienda o ente locale autenticato di creare e pubblicare una nuova offerta di tirocinio (US-11).
+        L'endpoint accetta un payload `multipart/form-data` per consentire l'upload di un'immagine di copertina
+        e fino a 3 allegati. Le keyword fornite vengono normalizzate (in minuscolo e rimosse le duplicazioni) (AC-US11-01, AC-US11-02).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InternshipCreateRequest'
+      responses:
+        '201':
+          description: Offerta creata e pubblicata con successo (AC-US11-04).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Offerta di tirocinio creata e pubblicata con successo"
+                  internship:
+                    $ref: '#/components/schemas/InternshipResponse'
+        '400':
+          description: Campi obbligatori mancanti, date non coerenti (endDate < startDate) o file non validi per formato/dimensione (AC-US11-03).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido (AC-US11-05).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da Company (AC-US11-05).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1064,3 +1115,220 @@ components:
           type: string
           description: Messaggio descrittivo dell'errore riscontrato.
           example: "Campi obbligatori mancanti o Partita IVA non valida"
+
+    InternshipCreateRequest:
+      type: object
+      required:
+        - title
+        - description
+        - activities
+        - requirements
+        - startDate
+        - endDate
+        - availableSpots
+        - target
+        - workMode
+        - sector
+      properties:
+        title:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        description:
+          type: string
+          description: Descrizione dettagliata dell'offerta.
+          example: "Cerchiamo uno studente motivato per lo sviluppo di applicazioni web."
+        activities:
+          type: string
+          description: Attività previste durante il tirocinio.
+          example: "Sviluppo di componenti Vue 3 e integrazione con API REST."
+        requirements:
+          type: string
+          description: Requisiti richiesti al candidato.
+          example: "Conoscenza base di HTML, CSS e JavaScript."
+        startDate:
+          type: string
+          format: date
+          description: Data di inizio del tirocinio (formato YYYY-MM-DD).
+          example: "2027-03-01"
+        endDate:
+          type: string
+          format: date
+          description: Data di fine del tirocinio (formato YYYY-MM-DD).
+          example: "2027-08-31"
+        availableSpots:
+          type: integer
+          minimum: 1
+          description: Numero di posti disponibili (deve essere almeno 1).
+          example: 2
+        target:
+          type: string
+          enum:
+            - high_school
+            - university
+            - both
+          description: Target formativo dell'offerta.
+          example: "university"
+        workMode:
+          type: string
+          enum:
+            - onsite
+            - remote
+            - hybrid
+          description: Modalità di lavoro.
+          example: "hybrid"
+        sector:
+          type: string
+          description: Settore aziendale dell'offerta.
+          example: "Informatica"
+        keywords:
+          type: array
+          items:
+            type: string
+          description: Keyword personalizzate per facilitare la ricerca.
+          example: ["vue", "javascript", "frontend"]
+        coverImage:
+          type: string
+          format: binary
+          description: Immagine di copertina (max 1 file JPG/PNG/WEBP <= 2MB).
+        attachments:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            format: binary
+          description: Allegati (max 3 file PDF/DOC/DOCX <= 3MB ciascuno).
+
+    InternshipResponse:
+      type: object
+      required:
+        - id
+        - companyId
+        - title
+        - description
+        - activities
+        - requirements
+        - startDate
+        - endDate
+        - availableSpots
+        - target
+        - workMode
+        - sector
+        - keywords
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco dell'offerta nel sistema.
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        companyId:
+          type: string
+          description: Identificativo univoco dell'azienda/ente che ha creato l'offerta.
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        title:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        description:
+          type: string
+          description: Descrizione dettagliata dell'offerta.
+          example: "Cerchiamo uno studente motivato per lo sviluppo di applicazioni web."
+        activities:
+          type: string
+          description: Attività previste durante il tirocinio.
+          example: "Sviluppo di componenti Vue 3 e integrazione con API REST."
+        requirements:
+          type: string
+          description: Requisiti richiesti al candidato.
+          example: "Conoscenza base di HTML, CSS e JavaScript."
+        startDate:
+          type: string
+          format: date
+          description: Data di inizio del tirocinio (formato YYYY-MM-DD).
+          example: "2027-03-01"
+        endDate:
+          type: string
+          format: date
+          description: Data di fine del tirocinio (formato YYYY-MM-DD).
+          example: "2027-08-31"
+        availableSpots:
+          type: integer
+          minimum: 1
+          description: Numero di posti disponibili.
+          example: 2
+        target:
+          type: string
+          enum:
+            - high_school
+            - university
+            - both
+          description: Target formativo dell'offerta.
+          example: "university"
+        workMode:
+          type: string
+          enum:
+            - onsite
+            - remote
+            - hybrid
+          description: Modalità di lavoro.
+          example: "hybrid"
+        sector:
+          type: string
+          description: Settore aziendale dell'offerta.
+          example: "Informatica"
+        keywords:
+          type: array
+          items:
+            type: string
+          description: Keyword normalizzate (in minuscolo e rimosse le duplicazioni).
+          example: ["vue", "javascript", "frontend"]
+        coverImage:
+          type: object
+          description: Metadati dell'immagine di copertina salvata (esclude il buffer grezzo).
+          properties:
+            filename:
+              type: string
+              example: "cover.jpg"
+            contentType:
+              type: string
+              example: "image/jpeg"
+            size:
+              type: integer
+              description: Dimensione dell'immagine in byte.
+              example: 1048576
+        attachments:
+          type: array
+          description: Metadati degli allegati salvati (esclude il buffer grezzo).
+          items:
+            type: object
+            properties:
+              filename:
+                type: string
+                example: "documento.pdf"
+              contentType:
+                type: string
+                example: "application/pdf"
+              size:
+                type: integer
+                description: Dimensione dell'allegato in byte.
+                example: 2097152
+        status:
+          type: string
+          enum:
+            - active
+            - archived
+          default: active
+          description: Stato dell'offerta di tirocinio.
+          example: "active"
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e ora di creazione dell'offerta.
+          example: "2026-12-05T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Data e ora dell'ultimo aggiornamento dell'offerta.
+          example: "2026-12-05T10:00:00.000Z"
