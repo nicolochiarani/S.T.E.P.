@@ -181,3 +181,36 @@ In questa area è possibile visualizzare, modificare ed eliminare il proprio pro
 - **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `Users` degli endpoint `/api/v1/users/me`, schema `bearerAuth`, payload di aggiornamento e risposte (`200`, `400`, `401`, `404`, `409`).
 - **[FE-01] Area Riservata & Modifica Profilo (`ProfileAreaView.vue`, `EditProfileView.vue`, `loggedUser.js`, `language.js`, `router/index.js`):** Implementazione dell'area riservata (`MU-Fig.6`) e della schermata di modifica profilo (`MU-Fig.10`) accessibili tramite il pulsante `"Area riservata"` dalle home dei tre ruoli, con aggiornamento in tempo reale dello stato reattivo e `localStorage`, conferma per l'eliminazione dell'account e selettore lingua globale `ITA/ENG`.
 - **[QA-01] Suite di Test (`test/gestione-profilo/`):** Test unitari (`[UNIT]`) su `AuthMiddleware` e test di integrazione (`[INT]` con Supertest) sugli endpoint `GET / PATCH / DELETE /api/v1/users/me` per tutti e tre i ruoli (`student`, `company`, `school`) a copertura di `AC-US05-01` – `AC-US05-03`.
+
+---
+
+## US-11 — Creazione e pubblicazione delle offerte di tirocinio
+
+- **Collegamenti:** RF-10; UC-09; EP-04: Gestione del Ciclo di Vita delle Offerte di Tirocinio
+- **Specifiche:** `specs/gestione-offerte/us-11-pubblicazione-offerte/spec.md`, `specs/gestione-offerte/us-11-pubblicazione-offerte/plan.md`, `specs/gestione-offerte/intent.md`
+- **Story Points:** 4
+- **Valore:** 5
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come azienda o ente locale autenticato, voglio poter creare, personalizzare e pubblicare annunci di tirocinio specificando il target formativo e aggiungendo keyword e allegati, in modo da raggiungere in modo mirato gli studenti delle scuole superiori o dell'università.
+
+**Descrizione / Valore di business:**
+Questo modulo permette alle aziende di promuovere direttamente i propri percorsi di tirocinio inserendo descrizioni, attività, requisiti e file (immagini di copertina, allegati). Le keyword inserite vengono normalizzate e salvate per facilitare l'indicizzazione e la ricerca immediata degli annunci da parte degli studenti idonei, garantendo un'ottima efficacia di match.
+
+### Criteri di Accettazione
+- **AC-US11-01:** Given un'azienda o un ente locale autenticato nella schermata di creazione offerta, When compila tutti i campi obbligatori (`title`, `activities`, `requirements`, `startDate`, `endDate`, `availableSpots`, `target`, `workMode`, `sector`, `description`) e opzionalmente carica un'immagine di copertina (max 2 MB) e fino a 3 allegati (max 3 MB ciascuno), Then il sistema valida i dati e i file inseriti.
+- **AC-US11-02:** Given un'azienda o un ente locale in fase di compilazione dell'annuncio, When associa delle keyword personalizzate, Then il sistema le normalizza (lowercase e senza duplicati) salvandole per l'indicizzazione e la ricerca dell'annuncio.
+- **AC-US11-03:** Given un tentativo di pubblicazione con campi obbligatori mancanti, date incoerenti (`endDate < startDate`) o file che superano formato/dimensione consentiti, When l'utente conferma l'invio, Then il sistema blocca il salvataggio restituendo 400 ed evidenzia visivamente i campi mancanti o non validi.
+- **AC-US11-04:** Given dati validi inseriti dall'azienda/ente, When la creazione ha esito positivo, Then il sistema salva l'offerta su database in stato attivo, risponde 201 inviando una conferma visiva e rende l'offerta immediatamente ricercabile dagli studenti.
+- **AC-US11-05:** Given un utente non autenticato o con ruolo diverso da `Company` (es. `Student` o `School`), When tenta di invocare la creazione di un'offerta, Then il sistema blocca l'operazione rispondendo 401 o 403.
+
+### Task Tecnici Implementati
+- **[BE-01] Controllo Ruolo (`src/middleware/auth.js`):** Implementazione della funzione `requireRole` per il controllo d'accesso centralizzato sul ruolo `Company`.
+- **[BE-02] Modello Dati Mongoose (`src/models/internship.js`):** Definizione dello schema `Internship` con vincoli di validazione (spots >= 1, max 3 allegati), timestamp automatici ed indici efficienti composti e testuali per garantire tempi di risposta inferiori a 2 secondi (RNF4).
+- **[BE-03] Middleware di Upload (`src/middleware/upload.js`):** Configurazione di `multer` in memoria con controlli stringenti di tipo MIME e dimensione per l'immagine di copertina (max 2MB) e per ciascun allegato (max 3MB).
+- **[BE-04] API & Controller (`src/controllers/internshipController.js`, `src/routes/internshipRoutes.js`, `src/app.js`):** Implementazione dell'endpoint `POST /api/v1/internships` con validazione logica, normalizzazione keyword, salvataggio binario su MongoDB e risposta in formato `InternshipResponse` escludendo l'invio di buffer pesanti.
+- **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `Internships` dell'endpoint `/internships`, degli schemi `InternshipCreateRequest` e `InternshipResponse` e delle risposte di errore.
+- **[FE-01] Dashboard Azienda & Navigazione (`CompanyHomeView.vue`, `router/index.js`):** Collegamento del pulsante "Crea offerta di tirocinio" in verde acqua alla rotta protetta del form di creazione.
+- **[FE-02] Form Creazione & Caricamento (`CreateInternshipView.vue`):** Layout split con card form a sinistra verde acqua ed input tag/allegati a destra; validazione client-side con evidenziazione visiva e chiamata fetch FormData.
+- **[QA-01] Suite di Test (`test/gestione-offerte/internship.test.js`):** Test d'integrazione con Jest + Supertest a copertura di tutte le casistiche (`201`, `400`, `401`, `403`), dell'upload dei file e della normalizzazione delle keyword.
