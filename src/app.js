@@ -9,6 +9,7 @@ import companyRoutes from "./routes/companyRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import internshipRoutes from "./routes/internshipRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,6 +42,9 @@ app.use("/api/v1/auth", authRoutes);
 
 // Monta le routes per la gestione profilo utente su /api/v1/users
 app.use("/api/v1/users", userRoutes);
+
+// Monta le routes per le offerte di tirocinio su /api/v1/internships (US-11)
+app.use("/api/v1/internships", internshipRoutes);
 
 // Fallback SPA per il frontend
 app.get(/^(?!\/api).*/, (req, res) => {
