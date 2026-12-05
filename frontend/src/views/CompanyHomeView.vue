@@ -39,8 +39,8 @@
           </p>
         </div>
         <div class="mt-6">
-          <button @click="handleManageInternships" class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition">
-            {{ t('Gestisci Offerte Tirocinio', 'Manage Internship Offers') }}
+          <button @click="handleCreateInternship" class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition">
+            {{ t('Crea offerta di tirocinio', 'Create internship offer') }}
           </button>
         </div>
       </div>
@@ -68,7 +68,7 @@ const handleLogout = () => {
   router.push('/');
 };
 
-const handleManageInternships = () => {
-  alert((t('Sezione di gestione offerte di tirocinio per l’azienda ', 'Internship offers management section for company ')) + (companyData.value?.name || ''));
+const handleCreateInternship = () => {
+  router.push('/company/internships/create');
 };
 </script>

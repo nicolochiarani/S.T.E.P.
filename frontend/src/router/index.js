@@ -5,6 +5,7 @@ import VatVerificationView from '../views/VatVerificationView.vue';
 import EnteRegisterView from '../views/EnteRegisterView.vue';
 import SchoolHomeView from '../views/SchoolHomeView.vue';
 import CompanyHomeView from '../views/CompanyHomeView.vue';
+import CreateInternshipView from '../views/CreateInternshipView.vue';
 import StudentGoogleAuthView from '../views/StudentGoogleAuthView.vue';
 import StudentRegisterView from '../views/StudentRegisterView.vue';
 import StudentHomeView from '../views/StudentHomeView.vue';
@@ -67,6 +68,18 @@ const routes = [
     component: CompanyHomeView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token) {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/internships/create',
+    name: 'CreateInternship',
+    component: CreateInternshipView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
         next('/');
       } else {
         next();
