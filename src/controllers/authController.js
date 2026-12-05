@@ -167,26 +167,29 @@ export async function forgotPassword(req, res) {
       user = await Company.findOne({ email: normalizedEmail });
     }
 
-    if (user) {
-      const resetToken = signResetPasswordToken({
-        id: user._id.toString(),
-        email: user.email,
-        role: user.role,
-      }, process.env.JWT_SECRET || "default_jwt_secret_step", 900); // 15 minuti
-
-      const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
-      const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
-
-      try {
-        await sendResetPasswordEmail(user.email, resetLink);
-      } catch (mailErr) {
-        console.error("Errore invio email di reset password:", mailErr);
-      }
+    if (!user) {
+      return res.status(404).json({ error: "Nessun account registrato trovato con questa email" });
     }
 
-    // Risposta sempre neutra per sicurezza anti-enumerazione (200 OK)
+    const resetToken = signResetPasswordToken({
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    }, process.env.JWT_SECRET || "default_jwt_secret_step", 900); // 15 minuti
+
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetLink = `${frontendUrl}/reset-password?token=${resetToken}&email=${encodeURIComponent(user.email)}`;
+
+    try {
+      await sendResetPasswordEmail(user.email, resetLink);
+    } catch (mailErr) {
+      console.error("Errore invio email di reset password:", mailErr);
+    }
+
     return res.status(200).json({
-      message: "Se l'indirizzo email è registrato, riceverai un link per il reset della password.",
+      message: "Link di recupero generato con successo",
+      resetToken,
+      email: user.email,
     });
   } catch (error) {
     console.error("Errore durante forgotPassword:", error);
@@ -203,8 +206,8 @@ export async function resetPassword(req, res) {
       return res.status(400).json({ error: "Token e nuova password sono obbligatori" });
     }
 
-    if (typeof newPassword !== "string" || newPassword.length < 8) {
-      return res.status(400).json({ error: "La nuova password deve essere di almeno 8 caratteri" });
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      return res.status(400).json({ error: "La nuova password deve contenere almeno 6 caratteri" });
     }
 
     const decoded = verifyResetPasswordToken(token);

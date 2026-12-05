@@ -153,3 +153,31 @@ Questo tipo di accesso rende unica la procedura di accesso per tutti gli utenti 
 - **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `Authentication` dei 4 endpoint della US-02, relativi payload e risposte.
 - **[FE-01] Login Unificato & Reset Password (`LoginView.vue`, `ResetPasswordView.vue`, `loggedUser.js`, `router/index.js`):** Implementazione del login unificato (`MU-Fig.1`), flusso completo di richiesta link e impostazione nuova password (`MU-Fig.2`), persistenza sessione in `localStorage` e redirect automatico verso `StudentHomeView`, `CompanyHomeView` o `SchoolHomeView`.
 - **[QA-01] Suite di Test (`test/autenticazione/`):** Test unitari (`[UNIT]`) su `CryptoUtils`/`MailerUtils` e test di integrazione (`[INT]` con Supertest) su tutti gli endpoint `/api/v1/auth/*` a copertura di `AC-US02-01` – `AC-US02-05`.
+
+
+
+## US-05 — Area personale di un utente e gestione del proprio profilo
+
+- **Collegamenti:** RF05; UC-04
+- **Story Points:** 4
+- **Valore:** 4
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come utente voglio poter accedere alla mia area personale in modo da poter visualizzare, modificare o eliminare il mio profilo nel sistema.
+
+**Descrizione / Valore di business:**
+In questa area è possibile visualizzare, modificare ed eliminare il proprio profilo in modo semplice e veloce.
+
+### Criteri di Accettazione
+- **AC-US05-01:** Il sistema deve permettere all’utente di aggiornare i propri dati personali facoltativi, salvando le modifiche nel database in tempo reale.
+- **AC-US05-02:** Se i dati non sono modificabili il sistema lo segnala con un errore.
+- **AC-US05-03:** Il sistema deve permettere all’utente di eliminare il proprio account nel sistema rimuovendo poi dal database i suoi dati.
+
+### Task Tecnici Implementati
+- **[BE-01] Modelli Dati (`src/models/student.js`, `src/models/company.js`, `src/models/school.js`):** Estensione degli schemi utente esistenti con i campi facoltativi aggiornabili (`profilePicture` e `description`) senza introdurre nuove collezioni.
+- **[BE-02] Middleware di Autenticazione (`src/middleware/auth.js`):** Implementazione di `authenticateToken` per la validazione del token JWT nell'header `Authorization: Bearer <token>`, popolamento di `req.user` (`id`, `role`) e blocco degli accessi non autenticati (`401`).
+- **[BE-03] API & Controller (`src/controllers/userController.js`, `src/routes/userRoutes.js`, `src/app.js`):** Implementazione degli endpoint protetti `GET /api/v1/users/me`, `PATCH /api/v1/users/me` e `DELETE /api/v1/users/me` con controllo granulare per ruolo (`profilePicture` e `description` per tutti; `email` e `password` con hashing tramite `node:crypto` e vincolo minimo di 6 caratteri solo per `company` e `school`), rifiuto (`400`) sui campi immutabili (`AC-US05-02`), verifica unicità email (`409`) e rimozione definitiva dal database (`AC-US05-03`).
+- **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `Users` degli endpoint `/api/v1/users/me`, schema `bearerAuth`, payload di aggiornamento e risposte (`200`, `400`, `401`, `404`, `409`).
+- **[FE-01] Area Riservata & Modifica Profilo (`ProfileAreaView.vue`, `EditProfileView.vue`, `loggedUser.js`, `language.js`, `router/index.js`):** Implementazione dell'area riservata (`MU-Fig.6`) e della schermata di modifica profilo (`MU-Fig.10`) accessibili tramite il pulsante `"Area riservata"` dalle home dei tre ruoli, con aggiornamento in tempo reale dello stato reattivo e `localStorage`, conferma per l'eliminazione dell'account e selettore lingua globale `ITA/ENG`.
+- **[QA-01] Suite di Test (`test/gestione-profilo/`):** Test unitari (`[UNIT]`) su `AuthMiddleware` e test di integrazione (`[INT]` con Supertest) sugli endpoint `GET / PATCH / DELETE /api/v1/users/me` per tutti e tre i ruoli (`student`, `company`, `school`) a copertura di `AC-US05-01` – `AC-US05-03`.

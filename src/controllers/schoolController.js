@@ -37,6 +37,10 @@ export async function registerSchool(req, res) {
       return res.status(400).json({ error: "Campi obbligatori mancanti" });
     }
 
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ error: "La password deve contenere almeno 6 caratteri" });
+    }
+
     if (!["superiore", "università"].includes(schoolType)) {
       return res.status(400).json({ error: "Tipo di scuola non valido" });
     }

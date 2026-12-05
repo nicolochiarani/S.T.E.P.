@@ -5,15 +5,15 @@
     </button>
 
     <div class="mb-6 text-center pt-2">
-      <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">Completamento Registrazione</h1>
+      <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">{{ t('Completamento Registrazione', 'Complete Registration') }}</h1>
       <p class="text-gray-500 text-sm mt-2">
-        Registra il tuo account come <span class="font-bold text-teal-700 uppercase">{{ userRole }}</span>.
+        {{ t('Registra il tuo account come', 'Register your account as') }} <span class="font-bold text-teal-700 uppercase">{{ userRole }}</span>.
       </p>
     </div>
 
     <form @submit.prevent="handleRegister" class="space-y-4 text-left">
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Partita IVA (Verificata)</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Partita IVA (Verificata)', 'VAT Number (Verified)') }}</label>
         <input 
           v-model="form.vatNumber" 
           type="text" 
@@ -23,7 +23,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Nome Organizzazione / Istituto *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Nome Organizzazione / Istituto *', 'Organization / School Name *') }}</label>
         <input 
           v-model="form.name" 
           type="text" 
@@ -34,30 +34,30 @@
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Tipo di Account *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Tipo di Account *', 'Account Type *') }}</label>
         <select 
           v-model="form.roleType" 
           class="w-full px-6 py-3.5 rounded-full border border-gray-300 bg-[#cfd6dc] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#459fa8] text-gray-900 font-medium transition"
           required
         >
-          <option value="school">Scuola / Istituto</option>
-          <option value="company">Azienda / Ente</option>
+          <option value="school">{{ t('Scuola / Istituto', 'School / Institute') }}</option>
+          <option value="company">{{ t('Azienda / Ente', 'Company / Entity') }}</option>
         </select>
       </div>
 
       <div v-if="form.roleType === 'school'">
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Tipologia di Scuola *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Tipologia di Scuola *', 'School Type *') }}</label>
         <select 
           v-model="form.schoolType" 
           class="w-full px-6 py-3.5 rounded-full border border-gray-300 bg-[#cfd6dc] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#459fa8] text-gray-900 font-medium transition"
         >
-          <option value="superiore">Superiore</option>
-          <option value="università">Università</option>
+          <option value="superiore">{{ t('Superiore', 'High School') }}</option>
+          <option value="università">{{ t('Università', 'University') }}</option>
         </select>
       </div>
 
       <div v-if="form.roleType === 'school'">
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Dominio Email Istituzionale (Obbligatorio per Scuole) *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Dominio Email Istituzionale (Obbligatorio per Scuole) *', 'Institutional Email Domain (Required for Schools) *') }}</label>
         <input 
           v-model="form.domain" 
           type="text" 
@@ -65,11 +65,11 @@
           class="w-full px-6 py-3.5 rounded-full border border-gray-300 bg-[#cfd6dc] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#459fa8] text-gray-900 placeholder-gray-600 font-medium transition"
           :required="form.roleType === 'school'"
         />
-        <span class="text-xs text-gray-500 mt-1 block ml-4">Consente l'accesso e la registrazione degli studenti della scuola.</span>
+        <span class="text-xs text-gray-500 mt-1 block ml-4">{{ t("Consente l'accesso e la registrazione degli studenti della scuola.", "Allows student access and registration for the school.") }}</span>
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Email Amministrativa *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Email Amministrativa *', 'Administrative Email *') }}</label>
         <input 
           v-model="form.email" 
           type="email" 
@@ -80,7 +80,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Password *</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Password *', 'Password *') }}</label>
         <input 
           v-model="form.password" 
           type="password" 
@@ -91,7 +91,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Immagine Profilo (Facoltativa)</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Immagine Profilo (Facoltativa)', 'Profile Picture (Optional)') }}</label>
         <input 
           v-model="form.profilePicture" 
           type="url" 
@@ -101,7 +101,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Descrizione (Facoltativa)</label>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">{{ t('Descrizione (Facoltativa)', 'Description (Optional)') }}</label>
         <textarea 
           v-model="form.description" 
           placeholder="Breve descrizione..." 
@@ -123,7 +123,7 @@
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
         </svg>
-        <span>{{ loading ? 'Registrazione in corso...' : 'Conferma la registrazione' }}</span>
+        <span>{{ loading ? t('Registrazione in corso...', 'Registering...') : t('Conferma la registrazione', 'Confirm registration') }}</span>
       </button>
     </form>
   </div>
@@ -133,6 +133,7 @@
 import { reactive, ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { loggedUser, setLoggedUser } from '../states/loggedUser.js';
+import { t } from '../states/language.js';
 
 const router = useRouter();
 const loading = ref(false);
@@ -150,7 +151,10 @@ const form = reactive({
   description: '',
 });
 
-const userRole = computed(() => (form.roleType === 'school' ? 'Scuola' : 'Azienda / Ente'));
+const userRole = computed(() => {
+  if (form.roleType === 'school') return t('Scuola', 'School');
+  return t('Azienda / Ente', 'Company / Entity');
+});
 
 onMounted(() => {
   if (loggedUser.tempVatData) {
@@ -166,6 +170,12 @@ const API_BASE_URL = 'http://localhost:3000/api/v1';
 
 const handleRegister = async () => {
   errorMessage.value = '';
+
+  if (!form.password || form.password.length < 6) {
+    errorMessage.value = t('La password deve contenere almeno 6 caratteri', 'Password must be at least 6 characters');
+    return;
+  }
+
   loading.value = true;
 
   const endpoint = form.roleType === 'school' ? `${API_BASE_URL}/schools/register` : `${API_BASE_URL}/companies/register`;
@@ -198,13 +208,14 @@ const handleRegister = async () => {
     }
 
     setLoggedUser(data);
-    if (form.roleType === 'school') {
+    const role = data.user?.role || data.role || form.roleType;
+    if (role === 'school') {
       router.push('/school/dashboard');
     } else {
       router.push('/company/dashboard');
     }
   } catch (err) {
-    errorMessage.value = err.message || 'Errore di connessione al server';
+    errorMessage.value = err.message || 'Errore durante la registrazione';
   } finally {
     loading.value = false;
   }

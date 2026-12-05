@@ -38,6 +38,19 @@ export function setLoggedUser(data) {
   }));
 }
 
+export function updateLoggedUser(userData) {
+  if (!userData) return;
+  loggedUser.school = userData;
+  loggedUser.email = userData.email || loggedUser.email;
+  localStorage.setItem('step_logged_user', JSON.stringify({
+    token: loggedUser.token,
+    id: loggedUser.id,
+    email: loggedUser.email,
+    role: loggedUser.role,
+    school: loggedUser.school,
+  }));
+}
+
 export function setTempVatData(data) {
   loggedUser.tempVatData = data;
 }

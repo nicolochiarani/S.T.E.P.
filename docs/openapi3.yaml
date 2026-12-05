@@ -17,6 +17,8 @@ tags:
     description: Operazioni relative alle scuole (US-04)
   - name: Companies
     description: Operazioni relative alle aziende ed enti (US-03)
+  - name: Users
+    description: Operazioni di gestione del profilo personale e dell'account utente (US-05)
 
 paths:
   /auth/login:
@@ -696,7 +698,166 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Visualizzazione profilo utente autenticato
+      description: |
+        Restituisce i dati completi del profilo dell'utente autenticato (Student, Company o School), escluso il campo passwordHash (AC-US05-01, US-05).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profilo utente recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Profilo recuperato con successo"
+                  user:
+                    oneOf:
+                      - $ref: '#/components/schemas/Student'
+                      - $ref: '#/components/schemas/Company'
+                      - $ref: '#/components/schemas/School'
+                    discriminator:
+                      propertyName: role
+                      mapping:
+                        student: '#/components/schemas/Student'
+                        company: '#/components/schemas/Company'
+                        school: '#/components/schemas/School'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Utente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      tags:
+        - Users
+      summary: Aggiornamento profilo o credenziali utente autenticato
+      description: |
+        Aggiorna i campi facoltativi consentiti per tutti i ruoli (`profilePicture`, `description`) e le credenziali modificabili (`email`, `password`) per `Company` e `School`.
+        Rifiuta la modifica di campi protetti/immutabili (`vatNumber`, `domain`, `role`, `schoolId`, email Google istituzionale dello studente) (AC-US05-01, AC-US05-02, US-05).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profilePicture:
+                  type: string
+                  format: uri
+                  description: Nuova immagine del profilo facoltativa.
+                  example: "https://example.com/profiles/new-picture.jpg"
+                description:
+                  type: string
+                  description: Nuova descrizione o bio facoltativa.
+                  example: "Aggiornamento della bio personale o aziendale."
+                email:
+                  type: string
+                  format: email
+                  description: Nuovo indirizzo email (consentito solo per Company e School).
+                  example: "nuova.email@azienda.it"
+                password:
+                  type: string
+                  format: password
+                  description: Nuova password in chiaro (consentito solo per Company e School; viene memorizzato l'hash).
+                  example: "NuovaPassword123!"
+      responses:
+        '200':
+          description: Profilo aggiornato salvato con successo nel database (escluso passwordHash).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Profilo aggiornato con successo"
+                  user:
+                    oneOf:
+                      - $ref: '#/components/schemas/Student'
+                      - $ref: '#/components/schemas/Company'
+                      - $ref: '#/components/schemas/School'
+        '400':
+          description: Tentativo di modifica di campi non modificabili/protetti (es. vatNumber, domain, role, schoolId, email Google istituzionale dello studente) oppure formato dati non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Utente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email già associata a un altro account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Users
+      summary: Eliminazione definitiva account utente autenticato
+      description: |
+        Elimina definitivamente l'account dell'utente autenticato dal database e invalida la sessione corrente (AC-US05-03, US-05).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Account eliminato definitivamente dal database con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Account eliminato definitivamente con successo"
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Utente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT di autenticazione Bearer da includere nell'header Authorization.
+
   schemas:
     Student:
       type: object
