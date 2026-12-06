@@ -16,6 +16,7 @@
 5. Aggiornamento della specifica OpenAPI 3 (`docs/openapi3.yaml`) con gli endpoint `GET /api/v1/internships/company`, `PUT /api/v1/internships/:id` e `PATCH /api/v1/internships/:id/archive` e creazione della suite di test automatici Jest + Supertest per modifica completa, gestione file in aggiornamento, archiviazione irreversibile, annullamento candidature, invio email, controllo permessi/proprietà (`200`, `400`, `401`, `403`, `404`) e non regressione – `docs/openapi3.yaml`, `test/gestione-offerte/internship-management.test.js` (dipende da 3)
 
 
+
 ## Decisioni
 - La modifica di un'offerta attiva (`PUT /api/v1/internships/:id`) consente l'aggiornamento libero di tutti i campi senza blocchi, permettendo anche di rimuovere selettivamente l'immagine di copertina o singoli allegati precedenti (tramite flag/lista di ID o nomi file da mantenere) e aggiungerne di nuovi entro i limiti di US-11 (max 1 immagine da 2 MB, max 3 allegati da 3 MB cad.).
 - L'archiviazione (`PATCH /api/v1/internships/:id/archive`) è definitiva e irreversibile: imposta `status: "archived"`, registra `archivedAt`, annulla automaticamente eventuali candidature attive collegate su `Applications` e mantiene il record consultabile in archivio per 5 anni tramite indice TTL su MongoDB (`RNF7`). Nel frontend (`MU-Fig.18`) si espone esclusivamente l'azione **Archivia** (omettendo l'eliminazione manuale immediata per garantire la retention quinquennale).
