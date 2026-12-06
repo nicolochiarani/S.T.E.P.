@@ -31,3 +31,13 @@ export function authenticateToken(req, res, next) {
 
   next();
 }
+
+export function requireRole(role) {
+  return (req, res, next) => {
+    if (!req.user || req.user.role !== role) {
+      const roleDisplay = role.charAt(0).toUpperCase() + role.slice(1);
+      return res.status(403).json({ error: `Utente autenticato con ruolo diverso da ${roleDisplay}` });
+    }
+    next();
+  };
+}
