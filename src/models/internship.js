@@ -96,6 +96,9 @@ const internshipSchema = new mongoose.Schema(
       enum: ["active", "archived"],
       default: "active",
     },
+    archivedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -105,5 +108,6 @@ const internshipSchema = new mongoose.Schema(
 // Indici per garantire tempi di risposta inferiori ai 2 secondi (RNF4)
 internshipSchema.index({ status: 1, target: 1, sector: 1, companyId: 1 });
 internshipSchema.index({ title: "text", keywords: "text" });
+internshipSchema.index({ archivedAt: 1 }, { expireAfterSeconds: 157680000 });
 
 export const Internship = mongoose.model("Internship", internshipSchema);

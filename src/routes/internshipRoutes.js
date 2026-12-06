@@ -1,9 +1,21 @@
 import { Router } from "express";
-import { createInternship } from "../controllers/internshipController.js";
+import {
+  createInternship,
+  getCompanyInternships,
+  updateInternship,
+  archiveInternship,
+} from "../controllers/internshipController.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { parseInternshipMedia } from "../middleware/upload.js";
 
 const router = Router();
+
+router.get(
+  "/company",
+  authenticateToken,
+  requireRole("company"),
+  getCompanyInternships
+);
 
 router.post(
   "/",
@@ -11,6 +23,21 @@ router.post(
   requireRole("company"),
   parseInternshipMedia,
   createInternship
+);
+
+router.put(
+  "/:id",
+  authenticateToken,
+  requireRole("company"),
+  parseInternshipMedia,
+  updateInternship
+);
+
+router.patch(
+  "/:id/archive",
+  authenticateToken,
+  requireRole("company"),
+  archiveInternship
 );
 
 export default router;
