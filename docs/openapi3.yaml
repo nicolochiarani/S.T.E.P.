@@ -901,6 +901,207 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /internships/company:
+    get:
+      tags:
+        - Internships
+      summary: Lista delle offerte di tirocinio dell'azienda autenticata (US-12)
+      description: |
+        Restituisce l'elenco delle offerte di tirocinio pubblicate dall'azienda o ente locale autenticato.
+        Supporta il filtraggio opzionale per stato (active o archived) (AC-US12-04).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Stato dell'offerta per cui filtrare (active o archived).
+          schema:
+            type: string
+            enum: [active, archived]
+      responses:
+        '200':
+          description: Elenco delle offerte di tirocinio recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InternshipResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da Company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internships/{id}:
+    put:
+      tags:
+        - Internships
+      summary: Modifica e aggiornamento di un'offerta di tirocinio attiva (US-12)
+      description: |
+        Consente all'azienda proprietaria dell'offerta di aggiornare qualsiasi campo dell'annuncio attivo,
+        inclusa la sostituzione dell'immagine di copertina e l'aggiunta/rimozione selettiva di allegati (AC-US12-01).
+        Invia automaticamente una notifica email a tutti gli studenti candidati e/o che l'hanno salvata tra i preferiti (AC-US12-02).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco dell'offerta di tirocinio.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                activities:
+                  type: string
+                requirements:
+                  type: string
+                startDate:
+                  type: string
+                  format: date
+                endDate:
+                  type: string
+                  format: date
+                availableSpots:
+                  type: integer
+                target:
+                  type: string
+                  enum: [high_school, university, both]
+                workMode:
+                  type: string
+                  enum: [onsite, remote, hybrid]
+                sector:
+                  type: string
+                keywords:
+                  type: array
+                  items:
+                    type: string
+                removeCoverImage:
+                  type: string
+                  enum: ["true", "false"]
+                keepAttachments:
+                  type: string
+                  description: Array JSON contenente i nomi dei file allegati esistenti da mantenere.
+                coverImage:
+                  type: string
+                  format: binary
+                attachments:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: Offerta di tirocinio aggiornata con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Offerta di tirocinio aggiornata con successo"
+                  internship:
+                    $ref: '#/components/schemas/InternshipResponse'
+        '400':
+          description: Errore di validazione (campi mancanti, date incoerenti, file non validi o offerta già archiviata).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente non autorizzato (ruolo non idoneo o azienda non proprietaria dell'annuncio).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta di tirocinio non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internships/{id}/archive:
+    patch:
+      tags:
+        - Internships
+      summary: Archiviazione definitiva di un'offerta di tirocinio attiva (US-12)
+      description: |
+        Consente all'azienda proprietaria di archiviare definitivamente un'offerta non più disponibile.
+        Rimuove l'annuncio dalle ricerche degli studenti, annulla automaticamente tutte le candidature attive collegate (status cancelled) (AC-US12-03)
+        e invia una notifica email automatica agli studenti candidati e/o che l'hanno salvata tra i preferiti (AC-US12-02).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo dell'offerta da archiviare.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Offerta archiviata con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Offerta di tirocinio archiviata con successo"
+                  internship:
+                    $ref: '#/components/schemas/InternshipResponse'
+        '400':
+          description: Offerta di tirocinio già archiviata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente non proprietario o con ruolo diverso da Company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta di tirocinio non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     bearerAuth:
