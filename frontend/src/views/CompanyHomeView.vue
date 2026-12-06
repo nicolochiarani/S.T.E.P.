@@ -38,9 +38,15 @@
             {{ t('Da qui puoi aggiungere, gestire e pubblicare le offerte di tirocinio per gli studenti delle scuole convenzionate con S.T.E.P.', 'From here you can add, manage and publish internship offers for students from partner schools of S.T.E.P.') }}
           </p>
         </div>
-        <div class="mt-6">
-          <button @click="handleCreateInternship" class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition">
+        <div class="mt-6 space-y-3">
+          <button @click="handleCreateInternship" class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-2.5 px-4 rounded-full shadow transition">
             {{ t('Crea offerta di tirocinio', 'Create internship offer') }}
+          </button>
+          <button @click="handleViewInternships" class="w-full bg-teal-100 hover:bg-teal-200 text-teal-800 text-sm font-semibold py-2.5 px-4 rounded-full shadow transition">
+            {{ t('Vedi le tue offerte di tirocinio', 'View your internship offers') }}
+          </button>
+          <button @click="handleViewArchived" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm font-semibold py-2.5 px-4 rounded-full shadow transition">
+            {{ t('Vedi offerte di tirocinio archiviate', 'View archived internship offers') }}
           </button>
         </div>
       </div>
@@ -70,5 +76,13 @@ const handleLogout = () => {
 
 const handleCreateInternship = () => {
   router.push('/company/internships/create');
+};
+
+const handleViewInternships = () => {
+  router.push('/company/internships');
+};
+
+const handleViewArchived = () => {
+  router.push('/company/internships/archived');
 };
 </script>

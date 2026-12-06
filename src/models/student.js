@@ -38,6 +38,11 @@ const studentSchema = new mongoose.Schema(
       ref: "School",
       required: true,
     },
+    favoriteInternships: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "Internship",
+      default: [],
+    },
     role: {
       type: String,
       required: true,

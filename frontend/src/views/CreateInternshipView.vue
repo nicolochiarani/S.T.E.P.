@@ -19,7 +19,7 @@
     <main class="flex-grow flex items-center justify-center p-6 pb-16">
       <div class="w-full max-w-5xl bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
         <h2 class="text-2xl font-black text-gray-900 mb-6 uppercase">
-          {{ t('CREA OFFERTA DI TIROCINIO', 'CREATE INTERNSHIP OFFER') }}
+          {{ isEditMode ? t('MODIFICA OFFERTA DI TIROCINIO', 'EDIT INTERNSHIP OFFER') : t('CREA OFFERTA DI TIROCINIO', 'CREATE INTERNSHIP OFFER') }}
         </h2>
 
         <!-- Alert Errori / Successi -->
@@ -34,7 +34,7 @@
           <!-- Colonna Sinistra: Card in verde acqua/teal con i campi obbligatori -->
           <div class="bg-[#3b9aa2] text-white p-8 rounded-3xl shadow-lg space-y-4">
             <h3 class="text-lg font-bold border-b border-teal-400 pb-2 uppercase">
-              {{ t('Dettagli Offerta', 'Offer Details') }}
+               {{ t('Dettagli Offerta', 'Offer Details') }}
             </h3>
 
             <!-- Titolo -->
@@ -218,8 +218,11 @@
                   {{ t('Immagine di copertina (Opzionale - Max 2MB, JPG/PNG/WEBP)', 'Cover Image (Optional - Max 2MB, JPG/PNG/WEBP)') }}
                 </label>
                 
-                <div v-if="coverImagePreview" class="relative w-full h-32 bg-gray-100 border rounded-2xl overflow-hidden flex items-center justify-center">
-                  <img :src="coverImagePreview" class="object-cover w-full h-full" />
+                <div v-if="coverImagePreview || existingCover" class="relative w-full h-32 bg-gray-100 border rounded-2xl overflow-hidden flex items-center justify-center">
+                  <div class="absolute top-1 left-2 bg-black bg-opacity-55 text-white text-[9px] px-2 py-0.5 rounded-md uppercase font-bold" v-if="existingCover && !coverImagePreview">
+                    {{ t('Immagine Corrente', 'Current Image') }}
+                  </div>
+                  <img :src="coverImagePreview || 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=300'" class="object-cover w-full h-full" />
                   <button
                     type="button"
                     @click="removeCover"
@@ -248,7 +251,7 @@
                 
                 <!-- Input file se non si è raggiunto il limite di 3 -->
                 <input
-                  v-if="attachmentFiles.length < 3"
+                  v-if="(existingAttachments.length + attachmentFiles.length) < 3"
                   type="file"
                   multiple
                   accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -256,8 +259,28 @@
                   class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300"
                 />
 
-                <!-- Lista allegati pronti -->
-                <ul class="space-y-2 pt-2">
+                <!-- Lista allegati esistenti -->
+                <ul class="space-y-2 pt-2" v-if="existingAttachments.length > 0">
+                  <li
+                    v-for="(file, index) in existingAttachments"
+                    :key="'existing-' + index"
+                    class="flex items-center justify-between p-2 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-700"
+                  >
+                    <span class="truncate max-w-[200px] text-teal-800 font-semibold">{{ file.filename }}</span>
+                    <button
+                      type="button"
+                      @click="removeExistingAttachment(index)"
+                      class="text-red-600 hover:text-red-800 transition"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </li>
+                </ul>
+
+                <!-- Lista allegati nuovi pronti -->
+                <ul class="space-y-2" v-if="attachmentFiles.length > 0">
                   <li
                     v-for="(file, index) in attachmentFiles"
                     :key="index"
@@ -274,21 +297,23 @@
                       </svg>
                     </button>
                   </li>
-                  <li v-if="attachmentFiles.length === 0" class="text-xs text-gray-400 italic">
-                    {{ t('Nessun allegato inserito', 'No attachments added yet') }}
-                  </li>
                 </ul>
+
+                <p v-if="existingAttachments.length === 0 && attachmentFiles.length === 0" class="text-xs text-gray-400 italic">
+                  {{ t('Nessun allegato inserito', 'No attachments added yet') }}
+                </p>
               </div>
             </div>
 
-            <!-- Pulsante Primario: Pubblica Annuncio -->
+            <!-- Pulsante Primario: Pubblica/Salva Annuncio -->
             <button
               type="button"
               @click="handleSubmit"
               :disabled="loading"
               class="w-full py-4 px-6 bg-[#3b9aa2] hover:bg-[#32858d] text-white font-bold rounded-full shadow-md transition text-center text-sm disabled:opacity-50"
             >
-              {{ loading ? t('Pubblicazione in corso...', 'Publishing...') : t('Pubblica annuncio', 'Publish Ad') }}
+              <span v-if="loading">{{ isEditMode ? t('Salvataggio in corso...', 'Saving...') : t('Pubblicazione in corso...', 'Publishing...') }}</span>
+              <span v-else>{{ isEditMode ? t('Salva modifiche', 'Save changes') : t('Pubblica annuncio', 'Publish Ad') }}</span>
             </button>
           </div>
         </div>
@@ -298,12 +323,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { loggedUser } from '../states/loggedUser.js';
 import { t } from '../states/language.js';
 
 const router = useRouter();
+const route = useRoute();
+
+const isEditMode = computed(() => !!route.params.id);
 
 // Stato del form
 const form = ref({
@@ -340,22 +368,32 @@ const coverImageFile = ref(null);
 const coverImagePreview = ref(null);
 const attachmentFiles = ref([]);
 
+const removeCoverImage = ref(false);
+const existingCover = ref(null);
+const existingAttachments = ref([]);
+
 const onCoverChange = (e) => {
   const file = e.target.files[0];
   if (file) {
     coverImageFile.value = file;
     coverImagePreview.value = URL.createObjectURL(file);
+    removeCoverImage.value = false;
   }
 };
 
 const removeCover = () => {
   coverImageFile.value = null;
   coverImagePreview.value = null;
+  if (isEditMode.value) {
+    removeCoverImage.value = true;
+    existingCover.value = null;
+  }
 };
 
 const onAttachmentsChange = (e) => {
   const files = Array.from(e.target.files);
-  if (attachmentFiles.value.length + files.length > 3) {
+  const currentTotal = existingAttachments.value.length + attachmentFiles.value.length;
+  if (currentTotal + files.length > 3) {
     alert(t('Puoi caricare un massimo di 3 allegati.', 'You can upload a maximum of 3 attachments.'));
     return;
   }
@@ -364,6 +402,10 @@ const onAttachmentsChange = (e) => {
 
 const removeAttachment = (index) => {
   attachmentFiles.value.splice(index, 1);
+};
+
+const removeExistingAttachment = (index) => {
+  existingAttachments.value.splice(index, 1);
 };
 
 // Stato di caricamento e messaggi d'errore/successo
@@ -377,6 +419,64 @@ const errors = ref({});
 const goHome = () => {
   router.push('/company/dashboard');
 };
+
+onMounted(async () => {
+  if (!loggedUser.token || loggedUser.role !== 'company') {
+    router.push('/');
+    return;
+  }
+
+  if (isEditMode.value) {
+    loading.value = true;
+    errorMessage.value = '';
+    try {
+      const response = await fetch('/api/v1/internships/company', {
+        headers: {
+          'Authorization': `Bearer ${loggedUser.token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || t('Errore nel caricamento dei dettagli dell\'offerta.', 'Error loading offer details.'));
+      }
+
+      const list = await response.json();
+      const item = list.find((i) => i.id === route.params.id);
+
+      if (!item) {
+        throw new Error(t('Offerta di tirocinio non trovata.', 'Internship offer not found.'));
+      }
+
+      // Popola i campi del form
+      form.value.title = item.title;
+      form.value.description = item.description;
+      form.value.sector = item.sector;
+      form.value.workMode = item.workMode;
+      form.value.startDate = item.startDate;
+      form.value.endDate = item.endDate;
+      form.value.activities = item.activities;
+      form.value.requirements = item.requirements;
+      form.value.availableSpots = item.availableSpots;
+      form.value.target = item.target;
+
+      // Popola keyword
+      keywords.value = item.keywords || [];
+
+      // Popola file preesistenti
+      if (item.coverImage) {
+        existingCover.value = item.coverImage;
+      }
+      if (item.attachments) {
+        existingAttachments.value = item.attachments;
+      }
+    } catch (err) {
+      errorMessage.value = err.message;
+    } finally {
+      loading.value = false;
+    }
+  }
+});
 
 const handleSubmit = async () => {
   loading.value = false;
@@ -430,6 +530,11 @@ const handleSubmit = async () => {
     // Inviamo le keyword normalizzate
     formData.append('keywords', JSON.stringify(keywords.value));
 
+    if (isEditMode.value) {
+      formData.append('removeCoverImage', removeCoverImage.value ? 'true' : 'false');
+      formData.append('keepAttachments', JSON.stringify(existingAttachments.value.map((a) => a.filename)));
+    }
+
     if (coverImageFile.value) {
       formData.append('coverImage', coverImageFile.value);
     }
@@ -438,8 +543,11 @@ const handleSubmit = async () => {
       formData.append('attachments', file);
     });
 
-    const response = await fetch('/api/v1/internships', {
-      method: 'POST',
+    const url = isEditMode.value ? `/api/v1/internships/${route.params.id}` : '/api/v1/internships';
+    const method = isEditMode.value ? 'PUT' : 'POST';
+
+    const response = await fetch(url, {
+      method: method,
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`
       },
@@ -449,10 +557,10 @@ const handleSubmit = async () => {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || t('Errore durante la pubblicazione dell\'offerta.', 'Error publishing the offer.'));
+      throw new Error(data.error || (isEditMode.value ? t('Errore durante il salvataggio dell\'offerta.', 'Error saving the offer.') : t('Errore durante la pubblicazione dell\'offerta.', 'Error publishing the offer.')));
     }
 
-    successMessage.value = t('Offerta creata e pubblicata con successo!', 'Offer created and published successfully!');
+    successMessage.value = isEditMode.value ? t('Offerta aggiornata con successo!', 'Offer updated successfully!') : t('Offerta creata e pubblicata con successo!', 'Offer created and published successfully!');
     setTimeout(() => {
       router.push('/company/dashboard');
     }, 2000);

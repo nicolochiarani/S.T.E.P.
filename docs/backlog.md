@@ -214,3 +214,35 @@ Questo modulo permette alle aziende di promuovere direttamente i propri percorsi
 - **[FE-01] Dashboard Azienda & Navigazione (`CompanyHomeView.vue`, `router/index.js`):** Collegamento del pulsante "Crea offerta di tirocinio" in verde acqua alla rotta protetta del form di creazione.
 - **[FE-02] Form Creazione & Caricamento (`CreateInternshipView.vue`):** Layout split con card form a sinistra verde acqua ed input tag/allegati a destra; validazione client-side con evidenziazione visiva e chiamata fetch FormData.
 - **[QA-01] Suite di Test (`test/gestione-offerte/internship.test.js`):** Test d'integrazione con Jest + Supertest a copertura di tutte le casistiche (`201`, `400`, `401`, `403`), dell'upload dei file e della normalizzazione delle keyword.
+
+---
+
+## US-12 — Modifica e archiviazione dei tirocini
+
+- **Collegamenti:** RF-10; UC-09; EP-04: Gestione del Ciclo di Vita delle Offerte di Tirocinio
+- **Specifiche:** `specs/gestione-offerte/us-12-modifica-archiviazione-offerte/spec.md`, `specs/gestione-offerte/us-12-modifica-archiviazione-offerte/plan.md`, `specs/gestione-offerte/intent.md`
+- **Story Points:** 3
+- **Valore:** 4
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come azienda o ente locale autenticato, voglio poter modificare, archiviare o visualizzare un'offerta di tirocinio già pubblicata, in modo da aggiornare in tempo reale i dettagli dell'annuncio oppure chiuderlo definitivamente evitando la ricezione di nuove candidature.
+
+**Descrizione / Valore di business:**
+Questo modulo consente alle aziende di mantenere sempre aggiornate le proprie offerte di tirocinio, modificando i dettagli in tempo reale o archiviandole in modo irreversibile quando non più disponibili. L'archiviazione comporta l'annullamento automatico delle candidature collegate per rispetto dei flussi amministrativi degli studenti e la conservazione dei dati in archivio storico per 5 anni prima della rimozione (TTL). Entrambe le azioni inviano notifiche automatiche via email a tutti gli studenti che hanno l'offerta tra i preferiti o che si sono candidati, massimizzando l'efficacia e la trasparenza delle comunicazioni.
+
+### Criteri di Accettazione
+- **AC-US12-01:** Given un'azienda o un ente locale autenticato nella schermata di modifica di una propria offerta attiva, When aggiorna qualsiasi campo testuale, numerico, di data (`endDate >= startDate`), keyword o file (sostituzione/rimozione dell'immagine di copertina e aggiunta/rimozione di allegati entro i limiti previsti) e conferma, Then il sistema valida i dati aggiornati (bloccando con 400 in caso di campi mancanti o non validi) e salva le modifiche su database.
+- **AC-US12-02:** Given una modifica o un'archiviazione di un'offerta andata a buon fine, When il sistema aggiorna lo stato o i dati su database, Then aggiorna l'annuncio in tempo reale e invia automaticamente una notifica via email a tutti gli studenti che risultano candidati per quell'offerta e/o che l'hanno salvata tra i preferiti.
+- **AC-US12-03:** Given un'azienda o un ente locale autenticato che seleziona il comando di archiviazione su una propria offerta attiva, When conferma l'operazione, Then il sistema imposta in modo definitivo e irreversibile lo stato dell'offerta su `"archived"`, la rimuove dai risultati di ricerca degli studenti, annulla automaticamente eventuali candidature attive associate e imposta la conservazione in archivio per 5 anni prima dell'eliminazione definitiva.
+- **AC-US12-04:** Given un'azienda o un ente locale autenticato nella propria area di gestione offerte, When accede alla sezione dedicata alle offerte archiviate, Then il sistema restituisce e visualizza in sola lettura l'elenco delle offerte archiviate dall'azienda negli ultimi 5 anni.
+- **AC-US12-05:** Given un utente non autenticato, con ruolo diverso da `Company`, non proprietario dell'offerta oppure che tenta di modificare/archiviare un'offerta già archiviata, When invoca gli endpoint di modifica o archiviazione, Then il sistema blocca l'operazione rispondendo rispettivamente 401, 403 o 400.
+
+### Task Tecnici Implementati
+- **[BE-01] Estensione del Modello `Internship` (`src/models/internship.js`, `src/models/student.js`, `src/models/application.js`):** Aggiunta del campo opzionale `archivedAt` e del relativo indice TTL a 5 anni (`expireAfterSeconds: 157680000`). Estensione di `Student` con il campo `favoriteInternships` e creazione del modello `Application` per tenere traccia dello stato e consentire l'annullamento.
+- **[BE-02] Estensione Servizio Notifiche (`src/utils/mailer.js`):** Implementazione delle funzioni di notifica bilingue `sendInternshipUpdatedEmail` e `sendInternshipArchivedEmail` con gestione de-duplicata dei destinatari.
+- **[BE-03] API & Controller (`src/controllers/internshipController.js`, `src/routes/internshipRoutes.js`):** Implementazione degli endpoint protetti `GET /api/v1/internships/company`, `PUT /api/v1/internships/:id` (con gestione caricamento/sostituzione file) e `PATCH /api/v1/internships/:id/archive` con validazioni avanzate e controlli di proprietà.
+- **[DOC-01] Contratto API (`docs/openapi3.yaml`):** Documentazione completa delle nuove rotte della US-12, con relativi parametri di query/path, payload e risposte d'errore appropriate.
+- **[FE-01] Dashboard Azienda & Elenco Offerte (`CompanyHomeView.vue`, `CompanyInternshipsView.vue`, `ArchivedInternshipsView.vue`, `router/index.js`):** Integrazione dei collegamenti sulla home page aziendale e implementazione delle nuove viste per la gestione degli annunci attivi (con modale di archiviazione) e lo storico di sola lettura delle offerte archiviate.
+- **[FE-02] Integrazione Modifica Form (`CreateInternshipView.vue`):** Adattamento del form esistente in modalità edit, con precompilazione reattiva e supporto alla rimozione/caricamento differenziale di copertina e allegati.
+- **[QA-01] Suite di Test (`test/gestione-offerte/internship-management.test.js`):** Creazione di una suite completa di test d'integrazione e di sicurezza con Jest e Supertest, garantendo l'assenza di regressioni sulla suite complessiva della piattaforma.
