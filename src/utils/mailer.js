@@ -135,3 +135,129 @@ export async function sendInternshipArchivedEmail(to, internshipTitle) {
 
   return info;
 }
+
+export async function sendPreAcceptanceToStudentEmail(to, internshipTitle) {
+  if (!to || !internshipTitle) {
+    throw new Error("Destinatario e titolo dell'offerta sono obbligatori per l'invio dell'email di pre-accettazione");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+
+  const subject = `Pre-accettazione candidatura per ${internshipTitle} - S.T.E.P.`;
+  const text = `Gentile studente,\n\nti informiamo che la tua candidatura per l'offerta di tirocinio "${internshipTitle}" è stata pre-accettata dall'azienda.\n\nLa pratica è stata inoltrata alla tua scuola/università per l'approvazione formale finale.\n\nUn cordiale saluto,\nLo staff di S.T.E.P.\n`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2>Candidatura Pre-Accettata!</h2>
+      <p>Gentile studente,</p>
+      <p>ti informiamo con piacere che la tua candidatura per l'offerta di tirocinio <strong>"${internshipTitle}"</strong> è stata pre-accettata dall'azienda.</p>
+      <p>L'iter approvativo digitale è stato avviato: la pratica è ora in attesa di conferma formale da parte del tuo istituto scolastico/universitario di appartenenza.</p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 40px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica inviata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const info = await transport.sendMail({
+    from,
+    to,
+    subject,
+    text,
+    html,
+  });
+
+  return info;
+}
+
+export async function sendPreAcceptanceToSchoolEmail(to, studentData, internshipTitle, attachments = []) {
+  if (!to || !studentData || !internshipTitle) {
+    throw new Error("Destinatario, dati studente e titolo dell'offerta sono obbligatori per l'invio dell'email alla scuola");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+
+  const studentName = `${studentData.name} ${studentData.surname}`;
+
+  const subject = `Richiesta di approvazione tirocinio: ${studentName} - ${internshipTitle} - S.T.E.P.`;
+  const text = `Spett.le Istituto,\n\nvi informiamo che l'azienda ha pre-accettato la candidatura dello studente ${studentName} (${studentData.email}) per il tirocinio "${internshipTitle}".\n\nIn allegato trovate la documentazione dello studente (CV, lettera di motivazione ed eventuali allegati).\n\nVi invitiamo ad accedere alla piattaforma S.T.E.P. per procedere con l'approvazione formale e l'attivazione della pratica.\n\nCordiali saluti,\nLo staff di S.T.E.P.\n`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2>Richiesta Approvazione Tirocinio</h2>
+      <p>Spett.le Istituto,</p>
+      <p>vi informiamo che l'azienda ha pre-accettato la candidatura dello studente <strong>${studentName}</strong> (${studentData.email}) per l'offerta di tirocinio <strong>"${internshipTitle}"</strong>.</p>
+      <p>In allegato alla presente trovate la documentazione caricata dallo studente (Curriculum Vitae, lettera di motivazione ed eventuali allegati extra).</p>
+      <p>Vi invitiamo ad accedere alla piattaforma S.T.E.P. per completare l'iter di approvazione formale digitale.</p>
+      <p style="text-align: center; margin: 30px 0;">
+        <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/school/dashboard" style="background-color: #3b9aa2; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Accedi alla Piattaforma</a>
+      </p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 40px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica inviata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const mailAttachments = attachments.map(att => ({
+    filename: att.filename,
+    content: att.data,
+    contentType: att.contentType,
+  }));
+
+  const info = await transport.sendMail({
+    from,
+    to,
+    subject,
+    text,
+    html,
+    attachments: mailAttachments,
+  });
+
+  return info;
+}
+
+export async function sendApplicationRejectedEmail(to, internshipTitle, rejectionReason) {
+  if (!to || !internshipTitle) {
+    throw new Error("Destinatario e titolo dell'offerta sono obbligatori per l'invio dell'email di rifiuto");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+
+  const subject = `Aggiornamento candidatura per ${internshipTitle} - S.T.E.P.`;
+  
+  let reasonSectionText = "";
+  let reasonSectionHtml = "";
+  if (rejectionReason) {
+    reasonSectionText = `\nMotivazione fornita dall'azienda:\n"${rejectionReason}"\n`;
+    reasonSectionHtml = `
+      <p>L'azienda ha inserito la seguente motivazione:</p>
+      <blockquote style="border-left: 4px solid #ccc; padding-left: 10px; font-style: italic; color: #555;">
+        "${rejectionReason}"
+      </blockquote>
+    `;
+  }
+
+  const text = `Gentile studente,\n\nti informiamo che la tua candidatura per l'offerta di tirocinio "${internshipTitle}" è stata valutata dall'azienda e purtroppo non è stata selezionata per questa posizione.${reasonSectionText}\n\nTi ringraziamo per l'interesse e ti invitiamo ad esplorare altre opportunità sulla piattaforma.\n\nUn cordiale saluto,\nLo staff di S.T.E.P.\n`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2>Aggiornamento Candidatura</h2>
+      <p>Gentile studente,</p>
+      <p>ti informiamo che la tua candidatura per l'offerta di tirocinio <strong>"${internshipTitle}"</strong> è stata valutata dall'azienda e purtroppo non è stata selezionata per questa posizione.</p>
+      ${reasonSectionHtml}
+      <p>Ti ringraziamo per l'interesse dimostrato e ti invitiamo a continuare la ricerca di altre opportunità formative attive sulla piattaforma.</p>
+      <p style="text-align: center; margin: 30px 0;">
+        <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/student/dashboard" style="background-color: #3b9aa2; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">Cerca altri Tirocini</a>
+      </p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 40px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica inviata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const info = await transport.sendMail({
+    from,
+    to,
+    subject,
+    text,
+    html,
+  });
+
+  return info;
+}
