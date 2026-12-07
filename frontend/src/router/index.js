@@ -14,6 +14,9 @@ import StudentHomeView from '../views/StudentHomeView.vue';
 import AccountSettingsView from '../views/AccountSettingsView.vue';
 import ProfileAreaView from '../views/ProfileAreaView.vue';
 import EditProfileView from '../views/EditProfileView.vue';
+import InternshipApplicationsView from '../views/InternshipApplicationsView.vue';
+import ApplicationDetailView from '../views/ApplicationDetailView.vue';
+import AwaitingSchoolApplicationsView from '../views/AwaitingSchoolApplicationsView.vue';
 import { loggedUser } from '../states/loggedUser.js';
 
 const routes = [
@@ -116,6 +119,42 @@ const routes = [
     path: '/company/internships/archived',
     name: 'ArchivedInternships',
     component: ArchivedInternshipsView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/internships/:internshipId/applications',
+    name: 'InternshipApplications',
+    component: InternshipApplicationsView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/applications/awaiting-school',
+    name: 'AwaitingSchoolApplications',
+    component: AwaitingSchoolApplicationsView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/applications/:id',
+    name: 'ApplicationDetail',
+    component: ApplicationDetailView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token || loggedUser.role !== 'company') {
         next('/');

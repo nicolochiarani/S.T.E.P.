@@ -48,6 +48,9 @@
           <button @click="handleViewArchived" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm font-semibold py-2.5 px-4 rounded-full shadow transition">
             {{ t('Vedi offerte di tirocinio archiviate', 'View archived internship offers') }}
           </button>
+          <button @click="handleViewAwaitingSchool" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-800 text-sm font-semibold py-2.5 px-4 rounded-full shadow transition">
+            {{ t('Vedi offerte di tirocinio in stato di approvazione scolastica', 'View internships awaiting school approval') }}
+          </button>
         </div>
       </div>
     </div>
@@ -84,5 +87,9 @@ const handleViewInternships = () => {
 
 const handleViewArchived = () => {
   router.push('/company/internships/archived');
+};
+
+const handleViewAwaitingSchool = () => {
+  router.push('/company/applications/awaiting-school');
 };
 </script>
