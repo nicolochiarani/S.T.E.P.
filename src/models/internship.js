@@ -57,7 +57,7 @@ const internshipSchema = new mongoose.Schema(
     availableSpots: {
       type: Number,
       required: true,
-      min: [1, "Disponibilità posti minima 1"],
+      min: [0, "Disponibilità posti minima 0"],
     },
     target: {
       type: String,

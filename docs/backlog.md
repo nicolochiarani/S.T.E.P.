@@ -246,3 +246,37 @@ Questo modulo consente alle aziende di mantenere sempre aggiornate le proprie of
 - **[FE-01] Dashboard Azienda & Elenco Offerte (`CompanyHomeView.vue`, `CompanyInternshipsView.vue`, `ArchivedInternshipsView.vue`, `router/index.js`):** Integrazione dei collegamenti sulla home page aziendale e implementazione delle nuove viste per la gestione degli annunci attivi (con modale di archiviazione) e lo storico di sola lettura delle offerte archiviate.
 - **[FE-02] Integrazione Modifica Form (`CreateInternshipView.vue`):** Adattamento del form esistente in modalità edit, con precompilazione reattiva e supporto alla rimozione/caricamento differenziale di copertina e allegati.
 - **[QA-01] Suite di Test (`test/gestione-offerte/internship-management.test.js`):** Creazione di una suite completa di test d'integrazione e di sicurezza con Jest e Supertest, garantendo l'assenza di regressioni sulla suite complessiva della piattaforma.
+
+---
+
+## US-13 — Gestione e approvazione digitale delle candidature
+
+- **Collegamenti:** RF-11; UC-10; EP-05: Gestione digitale delle candidature, valutazione finale e chiusura dei tirocini
+- **Specifiche:** `specs/iter-tirocini/us-13-gestione-candidature/spec.md`, `specs/iter-tirocini/us-13-gestione-candidature/plan.md`, `specs/iter-tirocini/intent.md`
+- **Story Points:** 3
+- **Valore:** 5
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come referente aziendale o di un ente locale autenticato, voglio poter consultare le candidature ricevute sulle mie offerte, esaminare i profili, i documenti allegati e lo storico formativo dei candidati ed effettuare la pre-accettazione o il rifiuto tramite la piattaforma, in modo da avviare l'iter approvativo digitale verso la scuola e lo studente eliminando la gestione cartacea.
+
+**Descrizione / Valore di business:**
+Questo modulo digitalizza completamente il processo di gestione e approvazione delle candidature ricevute dalle aziende. Permette di consultare in modo sicuro i profili dei candidati e la loro documentazione allegata (CV, lettera di motivazione ed allegati extra) solo a seguito di candidatura volontaria (conforme a GDPR / RNF9), di pre-accettare candidati riducendo atomicamente i posti disponibili e avviando l'iter approvativo verso scuola e studente, oppure di rifiutare la candidatura con motivazione opzionale. Ogni cambio di stato è tracciato con marca temporale e autore nello storico della candidatura per una tracciabilità quinquennale (RNF7).
+
+### Criteri di Accettazione
+- **AC-US13-01:** Given un referente aziendale/ente autenticato nella propria area di gestione, When seleziona un'offerta pubblicata per consultarne le candidature, Then il sistema restituisce l'elenco dei candidati e consente di aprire il dettaglio completo di ciascun profilo (dati anagrafici, scuola/università, percorso di studi, descrizione e storico opzionale dei tirocini completati con i relativi feedback).
+- **AC-US13-02:** Given un referente aziendale/ente nella schermata di dettaglio di una candidatura, When richiede la consultazione della documentazione allegata dallo studente, Then il sistema consente di visualizzare in formato PDF il curriculum vitae e la lettera di motivazione (obbligatoria) e di scaricare eventuali allegati aggiuntivi.
+- **AC-US13-03:** Given una candidatura in stato `"pending"` relativa a un'offerta dell'azienda con posti disponibili, When il referente aziendale seleziona il comando di pre-accettazione, Then il sistema scala di 1 il contatore dei posti disponibili dell'offerta, aggiorna lo stato della candidatura in `"awaiting_school"` ("In attesa di approvazione scolastica") e registra data, ora e autore del cambio di stato (RNF7).
+- **AC-US13-04:** Given una pre-accettazione andata a buon fine, When il sistema aggiorna lo stato in `"awaiting_school"`, Then invia automaticamente una notifica via email sia allo studente sia all'istituto scolastico/universitario di appartenenza (allegando anche i file della pratica) in attesa della conferma formale della scuola che attiverà ufficialmente il tirocinio (`"active"`).
+- **AC-US13-05:** Given una candidatura in stato `"pending"`, When il referente aziendale seleziona il comando di rifiuto inserendo eventualmente una motivazione testuale facoltativa (`rejectionReason`), Then il sistema aggiorna lo stato in `"rejected"` ("Non selezionato"), registra la motivazione e invia automaticamente una notifica via email allo studente.
+- **AC-US13-06:** Given un referente aziendale/ente autenticato nella propria dashboard, When accede alla sezione delle pratiche in attesa di conferma scolastica, Then il sistema restituisce e visualizza tutte le candidature dell'azienda in stato `"awaiting_school"`.
+- **AC-US13-07:** Given un utente non autenticato, con ruolo diverso da `Company`, non proprietario dell'offerta oppure che tenta di pre-accettare/rifiutare una candidatura non più in stato `"pending"` (o su un'offerta senza posti disponibili), When invoca gli endpoint di gestione candidature, Then il sistema blocca l'operazione rispondendo rispettivamente 401, 403 o 400.
+
+### Task Tecnici Implementati
+- **[BE-01] Estensione del Modello `Application` e `Internship` (`src/models/application.js`, `src/models/internship.js`):** Consolidato lo schema `Application` con la tracciabilità `statusHistorySchema` per il rispetto dei requisiti quinquennali RNF7 e gestione di tutti i campi anagrafici e allegati. Aggiornato `availableSpots` di `Internship` con limite minimo `0`.
+- **[BE-02] Estensione Servizio Notifiche (`src/utils/mailer.js`):** Implementazione delle funzioni di notifica `sendPreAcceptanceToStudentEmail`, `sendPreAcceptanceToSchoolEmail` (con allegati dinamici del candidato) e `sendApplicationRejectedEmail` (con motivazione opzionale).
+- **[BE-03] API & Controller delle Candidature (`src/controllers/applicationController.js`, `src/routes/applicationRoutes.js`, `src/app.js`):** Implementati gli endpoint protetti `GET /api/v1/internships/:internshipId/applications`, `GET /api/v1/applications/awaiting-school`, `GET /api/v1/applications/:id`, `GET /api/v1/applications/:id/documents/:docType`, `PATCH /api/v1/applications/:id/pre-accept` (con decremento atomico) e `PATCH /api/v1/applications/:id/reject` con controllo dei permessi e di ruolo.
+- **[DOC-01] Specifiche OpenAPI (`docs/openapi3.yaml`):** Documentazione dettagliata nel contratto OpenAPI dei nuovi schemi, tag e delle 6 rotte protette.
+- **[FE-01] Dashboard & Integrazione Vista Offerte (`CompanyHomeView.vue`, `CompanyInternshipsView.vue`, `router/index.js`):** Inserimento dei pulsanti per accedere alle pratiche in attesa di approvazione scolastica e alle candidature ricevute su ciascun annuncio attivo.
+- **[FE-02] Viste di Gestione Candidature (`InternshipApplicationsView.vue`, `ApplicationDetailView.vue`, `AwaitingSchoolApplicationsView.vue`):** Implementata la lista dei candidati dell'offerta, la vista dettagliata del profilo e dello storico con pulsanti di consultazione inline per i file e modali di pre-accettazione o rifiuto, e il monitoraggio delle pratiche in attesa scuola.
+- **[QA-01] Suite di Test (`test/iter-tirocini/application-management.test.js`):** Creata una suite di test d'integrazione ed autorizzazione completa superando il 100% dei test senza alcuna regressione sulle funzionalità della piattaforma.

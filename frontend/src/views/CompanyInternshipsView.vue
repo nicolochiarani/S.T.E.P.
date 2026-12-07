@@ -92,6 +92,12 @@
           <!-- Pulsanti Azione -->
           <div class="flex md:flex-col justify-end items-end gap-3 min-w-[150px]">
             <button
+              @click="handleViewApplications(item.id)"
+              class="w-full sm:w-auto md:w-full py-2 px-4 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition text-center shadow-sm"
+            >
+              {{ t('Lista Candidati', 'Candidates List') }}
+            </button>
+            <button
               @click="handleEdit(item.id)"
               class="w-full sm:w-auto md:w-full py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition text-center"
             >
@@ -214,6 +220,10 @@ const formatDate = (dateStr) => {
 
 const handleEdit = (id) => {
   router.push(`/company/internships/edit/${id}`);
+};
+
+const handleViewApplications = (id) => {
+  router.push(`/company/internships/${id}/applications`);
 };
 
 const openArchiveModal = (item) => {
