@@ -21,6 +21,8 @@ tags:
     description: Operazioni di gestione del profilo personale e dell'account utente (US-05)
   - name: Internships
     description: Operazioni relative alle offerte di tirocinio (US-11)
+  - name: Applications
+    description: Operazioni relative alla gestione delle candidature (US-13)
 
 paths:
   /auth/login:
@@ -1102,6 +1104,291 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /internships/{internshipId}/applications:
+    get:
+      tags:
+        - Applications
+      summary: Consultazione delle candidature per un'offerta di tirocinio (US-13)
+      description: Consente all'azienda proprietaria di consultare tutte le candidature ricevute per una specifica offerta di tirocinio.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: internshipId
+          in: path
+          required: true
+          description: Identificativo dell'offerta di tirocinio.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Elenco delle candidature recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationSummaryResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company o non proprietario dell'offerta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta di tirocinio non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /applications/awaiting-school:
+    get:
+      tags:
+        - Applications
+      summary: Consultazione delle pratiche in attesa di conferma scolastica (US-13)
+      description: Consente all'azienda di consultare tutte le proprie candidature in stato "awaiting_school".
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco delle candidature in attesa di approvazione scolastica recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationSummaryResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /applications/{id}:
+    get:
+      tags:
+        - Applications
+      summary: Dettaglio di una candidatura (US-13)
+      description: Consente all'azienda proprietaria dell'offerta di visualizzare il dettaglio completo di una singola candidatura, comprensivo di profilo studente, metadati dei documenti e storico.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo della candidatura.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Dettaglio della candidatura recuperato con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDetailResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company o non proprietario dell'offerta collegata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /applications/{id}/documents/{docType}:
+    get:
+      tags:
+        - Applications
+      summary: Consultazione della documentazione allegata (US-13)
+      description: Consente all'azienda di visualizzare/scaricare il curriculum vitae, la lettera di motivazione o altri allegati extra della candidatura.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo della candidatura.
+          schema:
+            type: string
+        - name: docType
+          in: path
+          required: true
+          description: Tipo di documento da scaricare.
+          schema:
+            type: string
+            enum: [cv, coverLetter, extraAttachments]
+        - name: index
+          in: query
+          required: false
+          description: Indice dell'allegato extra da scaricare (richiesto solo per docType = extraAttachments).
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Documento restituito con successo (stream binario).
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company o non proprietario dell'offerta collegata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura o documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /applications/{id}/pre-accept:
+    patch:
+      tags:
+        - Applications
+      summary: Pre-accettazione di una candidatura (US-13)
+      description: Consente all'azienda di pre-accettare una candidatura in stato pending, avviando l'iter approvativo scolastico.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo della candidatura da pre-accettare.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Candidatura pre-accettata con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Candidatura pre-accettata con successo"
+                  application:
+                    $ref: '#/components/schemas/ApplicationDetailResponse'
+        '400':
+          description: Candidatura non in stato pending o posti disponibili esauriti.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company o non proprietario dell'offerta collegata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /applications/{id}/reject:
+    patch:
+      tags:
+        - Applications
+      summary: Rifiuto di una candidatura (US-13)
+      description: Consente all'azienda di rifiutare una candidatura in stato pending, specificando opzionalmente una motivazione testuale.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo della candidatura da rifiutare.
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationRejectRequest'
+      responses:
+        '200':
+          description: Candidatura rifiutata con successo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Candidatura rifiutata con successo"
+                  application:
+                    $ref: '#/components/schemas/ApplicationDetailResponse'
+        '400':
+          description: Candidatura non in stato pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente con ruolo diverso da Company o non proprietario dell'offerta collegata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1533,3 +1820,267 @@ components:
           format: date-time
           description: Data e ora dell'ultimo aggiornamento dell'offerta.
           example: "2026-12-05T10:00:00.000Z"
+
+    ApplicationSummaryResponse:
+      type: object
+      required:
+        - id
+        - studentId
+        - studentName
+        - studentSurname
+        - schoolName
+        - degreeCourse
+        - internshipId
+        - internshipTitle
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco della candidatura.
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        studentId:
+          type: string
+          description: Identificativo univoco dello studente.
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        studentName:
+          type: string
+          description: Nome dello studente.
+          example: "Mario"
+        studentSurname:
+          type: string
+          description: Cognome dello studente.
+          example: "Rossi"
+        schoolName:
+          type: string
+          description: Nome dell'istituto scolastico o universitario.
+          example: "Istituto Tecnico Industriale Statale G. Marconi"
+        degreeCourse:
+          type: string
+          description: Corso di studi dello studente.
+          example: "Informatica e Telecomunicazioni"
+        internshipId:
+          type: string
+          description: Identificativo dell'offerta di tirocinio.
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        internshipTitle:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        status:
+          type: string
+          enum: [pending, awaiting_school, active, rejected, cancelled, completed]
+          description: Stato della candidatura.
+          example: "pending"
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e ora di creazione della candidatura.
+          example: "2026-12-07T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Data e ora dell'ultimo aggiornamento della candidatura.
+          example: "2026-12-07T10:00:00.000Z"
+
+    ApplicationDetailResponse:
+      type: object
+      required:
+        - id
+        - studentId
+        - studentName
+        - studentSurname
+        - schoolName
+        - degreeCourse
+        - internshipId
+        - internshipTitle
+        - status
+        - email
+        - targetLevel
+        - cv
+        - coverLetter
+        - statusHistory
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco della candidatura.
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        studentId:
+          type: string
+          description: Identificativo univoco dello studente.
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        studentName:
+          type: string
+          description: Nome dello studente.
+          example: "Mario"
+        studentSurname:
+          type: string
+          description: Cognome dello studente.
+          example: "Rossi"
+        schoolName:
+          type: string
+          description: Nome dell'istituto scolastico o universitario.
+          example: "Istituto Tecnico Industriale Statale G. Marconi"
+        degreeCourse:
+          type: string
+          description: Corso di studi dello studente.
+          example: "Informatica e Telecomunicazioni"
+        internshipId:
+          type: string
+          description: Identificativo dell'offerta di tirocinio.
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        internshipTitle:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        status:
+          type: string
+          enum: [pending, awaiting_school, active, rejected, cancelled, completed]
+          description: Stato della candidatura.
+          example: "pending"
+        email:
+          type: string
+          format: email
+          description: Email dello studente.
+          example: "mario.rossi@itismarconi.edu"
+        targetLevel:
+          type: string
+          enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+          description: Livello target di studio / percorso dello studente.
+          example: "diploma"
+        profilePicture:
+          type: string
+          format: uri
+          description: Immagine del profilo dello studente.
+          example: "https://example.com/profiles/mario.jpg"
+        description:
+          type: string
+          description: Descrizione o bio dello studente.
+          example: "Studente appassionato di sviluppo software e reti."
+        completedInternships:
+          type: array
+          description: Storico opzionale dei tirocini completati dello studente e relativi feedback.
+          items:
+            type: object
+            required:
+              - internshipTitle
+              - companyName
+              - feedback
+            properties:
+              internshipTitle:
+                type: string
+                example: "Sviluppatore React"
+              companyName:
+                type: string
+                example: "Software House Alfa S.r.l."
+              feedback:
+                type: string
+                example: "Ottimo rendimento, studente puntuale e molto proattivo."
+        cv:
+          type: object
+          description: Metadati del Curriculum Vitae.
+          required:
+            - filename
+            - contentType
+            - size
+          properties:
+            filename:
+              type: string
+              example: "cv_mario_rossi.pdf"
+            contentType:
+              type: string
+              example: "application/pdf"
+            size:
+              type: integer
+              description: Dimensione del file in byte.
+              example: 1548576
+        coverLetter:
+          type: object
+          description: Metadati della lettera di motivazione.
+          required:
+            - filename
+            - contentType
+            - size
+          properties:
+            filename:
+              type: string
+              example: "lettera_motivazione.pdf"
+            contentType:
+              type: string
+              example: "application/pdf"
+            size:
+              type: integer
+              description: Dimensione del file in byte.
+              example: 524288
+        extraAttachments:
+          type: array
+          description: Metadati degli allegati extra facoltativi.
+          items:
+            type: object
+            required:
+              - filename
+              - contentType
+              - size
+            properties:
+              filename:
+                type: string
+                example: "certificato_inglese.pdf"
+              contentType:
+                type: string
+                example: "application/pdf"
+              size:
+                type: integer
+                description: Dimensione del file in byte.
+                example: 2097152
+        rejectionReason:
+          type: string
+          description: Motivazione del rifiuto della candidatura (presente solo se lo stato è rejected).
+          example: "Il profilo non corrisponde pienamente ai requisiti tecnici richiesti per la posizione."
+        statusHistory:
+          type: array
+          description: Storico dei cambi di stato della candidatura per tracciabilità quinquennale.
+          items:
+            type: object
+            required:
+              - status
+              - changedAt
+              - changedBy
+              - role
+            properties:
+              status:
+                type: string
+                enum: [pending, awaiting_school, active, rejected, cancelled, completed]
+                example: "awaiting_school"
+              changedAt:
+                type: string
+                format: date-time
+                example: "2026-12-07T14:30:00.000Z"
+              changedBy:
+                type: string
+                description: Identificativo dell'utente o entità che ha effettuato la modifica.
+                example: "60c72b2f9b1d8b2d88f34e5b"
+              role:
+                type: string
+                description: Ruolo dell'utente che ha effettuato la modifica.
+                example: "company"
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e ora di creazione della candidatura.
+          example: "2026-12-07T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Data e ora dell'ultimo aggiornamento della candidatura.
+          example: "2026-12-07T10:00:00.000Z"
+
+    ApplicationRejectRequest:
+      type: object
+      properties:
+        rejectionReason:
+          type: string
+          description: Motivazione testuale del rifiuto della candidatura.
+          example: "Il profilo non corrisponde pienamente ai requisiti tecnici richiesti per la posizione."
