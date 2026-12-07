@@ -27,7 +27,7 @@ const statusHistorySchema = new mongoose.Schema(
     status: {
       type: String,
       required: true,
-      enum: ["pending", "awaiting_school", "active", "rejected", "cancelled", "completed"],
+      enum: ["pending", "accepted", "awaiting_school", "active", "rejected", "cancelled", "completed"],
     },
     changedAt: {
       type: Date,
@@ -61,15 +61,12 @@ const applicationSchema = new mongoose.Schema(
     schoolId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "School",
-      required: true,
     },
     cv: {
       type: fileSchema,
-      required: true,
     },
     coverLetter: {
       type: fileSchema,
-      required: true,
     },
     extraAttachments: {
       type: [fileSchema],
@@ -78,7 +75,7 @@ const applicationSchema = new mongoose.Schema(
     status: {
       type: String,
       required: true,
-      enum: ["pending", "awaiting_school", "active", "rejected", "cancelled", "completed"],
+      enum: ["pending", "accepted", "awaiting_school", "active", "rejected", "cancelled", "completed"],
       default: "pending",
     },
     rejectionReason: {
