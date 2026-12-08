@@ -280,3 +280,36 @@ Questo modulo digitalizza completamente il processo di gestione e approvazione d
 - **[FE-01] Dashboard & Integrazione Vista Offerte (`CompanyHomeView.vue`, `CompanyInternshipsView.vue`, `router/index.js`):** Inserimento dei pulsanti per accedere alle pratiche in attesa di approvazione scolastica e alle candidature ricevute su ciascun annuncio attivo.
 - **[FE-02] Viste di Gestione Candidature (`InternshipApplicationsView.vue`, `ApplicationDetailView.vue`, `AwaitingSchoolApplicationsView.vue`):** Implementata la lista dei candidati dell'offerta, la vista dettagliata del profilo e dello storico con pulsanti di consultazione inline per i file e modali di pre-accettazione o rifiuto, e il monitoraggio delle pratiche in attesa scuola.
 - **[QA-01] Suite di Test (`test/iter-tirocini/application-management.test.js`):** Creata una suite di test d'integrazione ed autorizzazione completa superando il 100% dei test senza alcuna regressione sulle funzionalità della piattaforma.
+
+---
+
+## US-14 — Valutazione finale obbligatoria e rilascio feedback
+
+- **Collegamenti:** RF-12; UC-11; EP-05: Gestione digitale delle candidature, valutazione finale e chiusura dei tirocini
+- **Specifiche:** `specs/iter-tirocini/us-14-conclusione-tirocini/spec.md`, `specs/iter-tirocini/us-14-conclusione-tirocini/plan.md`, `specs/iter-tirocini/intent.md`
+- **Story Points:** 3
+- **Valore:** 4
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come referente aziendale o di un ente locale autenticato, voglio poter visualizzare l'elenco dei tirocini attivi, compilare la scheda di valutazione finale e rilasciare un feedback formale allo studente al termine del percorso formativo, in modo da certificare le competenze acquisite dal tirocinante e completare in modo strutturato la chiusura dell'esperienza.
+
+**Descrizione / Valore di business:**
+Questo modulo digitalizza il completamento e la chiusura dell'esperienza di tirocinio formativo, vincolando il referente aziendale alla compilazione obbligatoria e immutabile di una scheda di valutazione finale strutturata (su 6 aree di competenza cruciali) e al rilascio di un giudizio di feedback. La conclusione formale sblocca istantaneamente l'attestato finale dello studente, ne notifica l'istituto scolastico garantendo la tracciabilità quinquennale dei PCTO/CFU richiesti e chiude formalmente l'iter burocratico.
+
+### Criteri di Accettazione
+- **AC-US14-01:** Given un referente aziendale/ente autenticato nella propria dashboard, When accede alla sezione dei tirocini attivi, Then il sistema restituisce e visualizza l'elenco delle esperienze di tirocinio in stato `"active"` relative alle proprie offerte, indicando per ciascuna se la data di fine (`endDate`) è stata raggiunta.
+- **AC-US14-02:** Given un referente aziendale/ente che apre la pratica di conclusione per un tirocinio attivo la cui `endDate` è stata raggiunta o superata, When compila il form di chiusura, Then il sistema richiede obbligatoriamente l'inserimento di un feedback formale sintetico (`feedback`, testo non vuoto fino a 1500 caratteri).
+- **AC-US14-03:** Given un referente aziendale/ente nella pratica di conclusione tirocinio attivo, When compila la scheda di valutazione obbligatoria, Then il sistema richiede l'assegnazione di un punteggio intero da 1 (insufficiente) a 4 (ottimo) per tutte e 6 le categorie previste (`punctuality`, `reliability`, `technicalSkills`, `autonomy`, `teamwork`, `communication`).
+- **AC-US14-04:** Given un tentativo di invio della conclusione tirocinio con feedback mancante/vuoto oppure con anche una sola delle 6 voci della scheda di valutazione non compilata o fuori dal range 1–4, When l'utente conferma l'operazione, Then il sistema blocca il completamento restituendo 400 ed evidenzia visivamente i campi mancanti o non validi.
+- **AC-US14-05:** Given feedback e scheda di valutazione completi e validi per un tirocinio attivo con `endDate` raggiunta, When l'utente invia la valutazione finale, Then il sistema registra in modo immutabile la scheda e il feedback, aggiorna lo stato del tirocinio in `"completed"`, imposta lo sblocco dell'attestato finale (`certificateUnlocked: true`, `completedAt`) e invia una notifica via email sia allo studente sia alla scuola/università di appartenenza riportando la chiusura del tirocinio e il feedback rilasciato.
+- **AC-US14-06:** Given un utente non autenticato, con ruolo diverso da `Company`, non proprietario dell'offerta, oppure che tenta di concludere un tirocinio non in stato `"active"` o prima della `endDate` prevista, When invoca gli endpoint di gestione tirocini attivi/conclusione, Then il sistema blocca l'operazione rispondendo rispettivamente 401, 403 o 400.
+
+### Task Tecnici Implementati
+- **[BE-01] Estensione del Modello `Application` (`src/models/application.js`):** Esteso lo schema per memorizzare la scheda di valutazione `evaluation` (con validazione min: 1, max: 4 per ciascuna delle 6 categorie), il feedback testuale (con limite massimo a 1500 caratteri), il flag di sblocco attestato `certificateUnlocked` e la marca temporale `completedAt`.
+- **[BE-02] Estensione Servizio Notifiche (`src/utils/mailer.js`):** Implementata la funzione bilingue `sendInternshipCompletedEmail` che invia una notifica via email simultanea e dettagliata a studente e istituto scolastico riportando l'esito, le valutazioni qualitative e il feedback.
+- **[BE-03] API & Controller della Conclusione Tirocinio (`src/controllers/applicationController.js`, `src/routes/applicationRoutes.js`):** Implementati i nuovi endpoint protetti `GET /api/v1/applications/active` e `POST /api/v1/applications/:id/complete` comprensivi di validazione logico-temporale, controlli di ruolo (`Company`), proprietà dell'annuncio e tracciamento in `statusHistory` (conforme a RNF7).
+- **[DOC-01] Specifiche OpenAPI (`docs/openapi3.yaml`):** Documentati i nuovi contratti API, i payload di richiesta/risposta e i relativi schemi per `EvaluationSchema`, `CompleteInternshipRequest`, `ActiveInternshipResponse` e `CompletedInternshipResponse`.
+- **[FE-01] Integrazione Dashboard & Liste (`CompanyHomeView.vue`, `ActiveInternshipsView.vue`, `router/index.js`):** Aggiunto il pulsante "Esperienze di tirocinio attive" in dashboard e implementata la vista con griglia dei tirocini in corso, che abilita il completamento solo al sopraggiungere della data di fine prevista.
+- **[FE-02] Modulo Chiusura Tirocinio e Valutazione (`CompleteInternshipView.vue`):** Realizzato il form interattivo a due sezioni (scheda di valutazione interattiva con radio-botton 1-4 per le 6 voci e textarea feedback con contatore caratteri), integrato con controlli reattivi ed evidenziazione visiva degli errori in caso di sottomissione incompleta.
+- **[QA-01] Suite di Test (`test/iter-tirocini/internship-completion.test.js`):** Implementata la suite di test Jest + Supertest a copertura di tutti i percorsi di successo ed errore, con superamento al 100% dell'intero iter di tirocinio senza regressioni.
