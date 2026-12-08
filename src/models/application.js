@@ -87,6 +87,50 @@ const applicationSchema = new mongoose.Schema(
       required: true,
       default: [],
     },
+    evaluation: {
+      punctuality: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+      reliability: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+      technicalSkills: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+      autonomy: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+      teamwork: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+      communication: {
+        type: Number,
+        min: 1,
+        max: 4,
+      },
+    },
+    feedback: {
+      type: String,
+      trim: true,
+      maxLength: 1500,
+    },
+    certificateUnlocked: {
+      type: Boolean,
+      default: false,
+    },
+    completedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,

@@ -261,3 +261,77 @@ export async function sendApplicationRejectedEmail(to, internshipTitle, rejectio
 
   return info;
 }
+
+export async function sendInternshipCompletedEmail(studentEmail, schoolEmail, studentData, internshipTitle, evaluation, feedback) {
+  if (!studentEmail || !schoolEmail || !studentData || !internshipTitle || !evaluation || !feedback) {
+    throw new Error("Tutti i parametri (studentEmail, schoolEmail, studentData, internshipTitle, evaluation, feedback) sono obbligatori per l'invio dell'email di completamento");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+
+  const studentName = `${studentData.name} ${studentData.surname}`;
+  const subject = `Conclusione e valutazione tirocinio: ${studentName} - ${internshipTitle} - S.T.E.P.`;
+
+  const text = `Spett.le Istituto e Gentile Studente,\n\nvi informiamo che l'esperienza di tirocinio "${internshipTitle}" svolta dallo studente ${studentName} è stata completata con successo.\n\nDi seguito il riepilogo della scheda di valutazione finale compilata dal referente aziendale:\n- Puntualità: ${evaluation.punctuality}/4\n- Affidabilità: ${evaluation.reliability}/4\n- Competenze Tecniche: ${evaluation.technicalSkills}/4\n- Autonomia: ${evaluation.autonomy}/4\n- Lavoro di Gruppo: ${evaluation.teamwork}/4\n- Capacità Comunicative: ${evaluation.communication}/4\n\nFeedback formale rilasciato:\n"${feedback}"\n\nL'attestato di tirocinio è ora sbloccato e disponibile per lo studente all'interno della piattaforma S.T.E.P.\n\nCordiali saluti,\nLo staff di S.T.E.P.\n`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2>Conclusione Tirocinio e Valutazione Finale</h2>
+      <p>Gentile studente e Spett.le Istituto,</p>
+      <p>vi informiamo che il percorso di tirocinio relativo all'offerta <strong>"${internshipTitle}"</strong> svolto dallo studente <strong>${studentName}</strong> è giunto al termine ed è stato completato e valutato con successo dal referente aziendale.</p>
+      
+      <div style="background-color: #f9f9f9; border: 1px solid #ddd; padding: 15px; border-radius: 4px; margin: 20px 0;">
+        <h3 style="margin-top: 0; color: #3b9aa2;">Scheda di Valutazione Finale</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Puntualità:</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.punctuality} / 4</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Affidabilità:</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.reliability} / 4</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Competenze Tecniche:</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.technicalSkills} / 4</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Autonomia:</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.autonomy} / 4</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Lavoro di Gruppo (Teamwork):</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.teamwork} / 4</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee;"><strong>Capacità Comunicative:</strong></td>
+            <td style="padding: 6px 0; border-bottom: 1px solid #eee; text-align: right;">${evaluation.communication} / 4</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="margin: 20px 0;">
+        <h3 style="color: #3b9aa2; margin-bottom: 5px;">Feedback formale rilasciato:</h3>
+        <blockquote style="border-left: 4px solid #3b9aa2; padding-left: 15px; font-style: italic; margin: 0; color: #555; background-color: #f7fdfd; padding: 10px;">
+          "${feedback}"
+        </blockquote>
+      </div>
+
+      <p>L'attestato finale di tirocinio è stato sbloccato ed è ora disponibile per il download nella sezione dedicata della piattaforma S.T.E.P.</p>
+      
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 40px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica inviata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const info = await transport.sendMail({
+    from,
+    to: [studentEmail, schoolEmail].join(", "),
+    subject,
+    text,
+    html,
+  });
+
+  return info;
+}
