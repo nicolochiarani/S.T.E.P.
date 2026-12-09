@@ -1,17 +1,9 @@
 # Backlog – US-04: Registrazione e verifica di un utente Scuola nel sistema
 
-## Riepilogo User Story
-
-| Campo | Dettaglio |
-| :--- | :--- |
-| **ID** | `US-04` |
-| **Titolo** | Registrazione e verifica di un utente Scuola nel sistema |
-| **Attore** | Referente Istituto Scolastico (`school`) |
-| **Priorità** | Must Have |
-| **Stato** | In Progress |
-| **Mockup di riferimento** | `MU-Fig.4` (Verifica P.IVA), `MU-Fig.5` (Registrazione Scuola) |
-| **Sblocca / Dipendenze** | Abilita `US-01` (registrazione studenti tramite dominio email scolastico) |
-
+* **Collegamenti:** RF04; UC-03
+* **Story Points:** 4
+* **Valore:** 4
+* **Stato:** Completata (Implementata e verificata end-to-end)
 ---
 
 ## User Story
@@ -45,19 +37,11 @@
 
 # Backlog – US-03: Registrazione e verifica di un utente azienda/ente nel sistema
 
-## Riepilogo User Story
-
-| Campo | Dettaglio |
-| :--- | :--- |
-| **ID** | `US-03` |
-| **Titolo** | Registrazione e verifica di un utente azienda/ente nel sistema |
-| **Collegamenti** | `RF03`, `UC-02` |
-| **Story Points** | `4` |
-| **Valore** | `4` |
-| **Attore** | Azienda / Ente (`company`) |
-| **Mockup di riferimento** | `MU-Fig.4` (Verifica P.IVA), `MU-Fig.5` (Registrazione Azienda/Ente) |
-| **Dipendenze** | Condivide il flusso di verifica Partita IVA con `US-04` (senza creazione di domini scolastici) |
-
+* **Collegamenti:** RF03; UC-03
+* **Story Points:** 3
+* **Valore:** 4
+* **Stato:** Completata (Implementata e verificata end-to-end)
+---
 ---
 
 ## User Story
