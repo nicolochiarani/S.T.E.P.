@@ -17,6 +17,8 @@ import EditProfileView from '../views/EditProfileView.vue';
 import InternshipApplicationsView from '../views/InternshipApplicationsView.vue';
 import ApplicationDetailView from '../views/ApplicationDetailView.vue';
 import AwaitingSchoolApplicationsView from '../views/AwaitingSchoolApplicationsView.vue';
+import ActiveInternshipsView from '../views/ActiveInternshipsView.vue';
+import CompleteInternshipView from '../views/CompleteInternshipView.vue';
 import { loggedUser } from '../states/loggedUser.js';
 
 const routes = [
@@ -143,6 +145,30 @@ const routes = [
     path: '/company/applications/awaiting-school',
     name: 'AwaitingSchoolApplications',
     component: AwaitingSchoolApplicationsView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/applications/active',
+    name: 'ActiveInternships',
+    component: ActiveInternshipsView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'company') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/company/applications/:id/complete',
+    name: 'CompleteInternship',
+    component: CompleteInternshipView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token || loggedUser.role !== 'company') {
         next('/');

@@ -64,7 +64,7 @@ async function start() {
       console.warn("DB_URL non definito nelle variabili d'ambiente.");
     }
 
-    app.listen(port, () => {
+    app.listen(port, "0.0.0.0", () => {
       console.log(`Server S.T.E.P. in ascolto sulla porta ${port}`);
     });
   } catch (error) {

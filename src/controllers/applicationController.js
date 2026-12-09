@@ -6,6 +6,7 @@ import {
   sendPreAcceptanceToStudentEmail,
   sendPreAcceptanceToSchoolEmail,
   sendApplicationRejectedEmail,
+  sendInternshipCompletedEmail,
 } from "../utils/mailer.js";
 
 // Helper function to map an Application to ApplicationDetailResponse format
@@ -58,6 +59,17 @@ function mapApplicationToDetail(app, completedInternships = []) {
     coverLetter: coverLetterMeta,
     extraAttachments: extraAttachmentsMeta,
     rejectionReason: app.rejectionReason || undefined,
+    evaluation: app.evaluation && app.evaluation.punctuality ? {
+      punctuality: app.evaluation.punctuality,
+      reliability: app.evaluation.reliability,
+      technicalSkills: app.evaluation.technicalSkills,
+      autonomy: app.evaluation.autonomy,
+      teamwork: app.evaluation.teamwork,
+      communication: app.evaluation.communication,
+    } : undefined,
+    feedback: app.feedback || undefined,
+    certificateUnlocked: app.certificateUnlocked !== undefined ? app.certificateUnlocked : undefined,
+    completedAt: app.completedAt || undefined,
     statusHistory,
     createdAt: app.createdAt,
     updatedAt: app.updatedAt,
@@ -378,6 +390,142 @@ export async function rejectApplication(req, res) {
     });
   } catch (error) {
     console.error("Errore in rejectApplication:", error);
+    return res.status(500).json({ error: "Errore interno del server" });
+  }
+}
+
+// 7. GET /api/v1/applications/active
+export async function getActiveInternships(req, res) {
+  try {
+    const companyInternships = await Internship.find({ companyId: req.user.id });
+    const internshipIds = companyInternships.map((i) => i._id);
+
+    const applications = await Application.find({
+      internshipId: { $in: internshipIds },
+      status: "active",
+    })
+      .populate("studentId")
+      .populate("schoolId")
+      .populate("internshipId");
+
+    const now = new Date();
+
+    const result = applications.map((app) => {
+      const internship = app.internshipId;
+      const student = app.studentId;
+      const endDate = internship ? new Date(internship.endDate) : null;
+      const canComplete = endDate ? now >= endDate : false;
+
+      return {
+        id: app._id.toString(),
+        studentId: student?._id?.toString() || "",
+        studentName: student?.name || "",
+        studentSurname: student?.surname || "",
+        internshipId: internship?._id?.toString() || "",
+        internshipTitle: internship?.title || "",
+        startDate: internship?.startDate ? new Date(internship.startDate).toISOString().split("T")[0] : "",
+        endDate: internship?.endDate ? new Date(internship.endDate).toISOString().split("T")[0] : "",
+        status: app.status,
+        canComplete,
+      };
+    });
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Errore in getActiveInternships:", error);
+    return res.status(500).json({ error: "Errore interno del server" });
+  }
+}
+
+// 8. POST /api/v1/applications/:id/complete
+export async function completeInternship(req, res) {
+  try {
+    const { id } = req.params;
+    const { evaluation, feedback } = req.body;
+
+    const app = await Application.findById(id)
+      .populate("studentId")
+      .populate("schoolId")
+      .populate("internshipId");
+
+    if (!app) {
+      return res.status(404).json({ error: "Candidatura non trovata" });
+    }
+
+    const internship = app.internshipId;
+    if (!internship || internship.companyId.toString() !== req.user.id.toString()) {
+      return res.status(403).json({
+        error: "Utente con ruolo diverso da Company o non proprietario dell'offerta collegata",
+      });
+    }
+
+    if (app.status !== "active") {
+      return res.status(400).json({ error: "Il tirocinio non è in stato active" });
+    }
+
+    const now = new Date();
+    const endDate = new Date(internship.endDate);
+    if (now < endDate) {
+      return res.status(400).json({ error: "La data di fine del tirocinio non è ancora stata raggiunta" });
+    }
+
+    if (!feedback || typeof feedback !== "string" || feedback.trim() === "") {
+      return res.status(400).json({ error: "Il feedback è obbligatorio" });
+    }
+
+    if (feedback.length > 1500) {
+      return res.status(400).json({ error: "Il feedback non può superare i 1500 caratteri" });
+    }
+
+    if (!evaluation) {
+      return res.status(400).json({ error: "La scheda di valutazione è obbligatoria" });
+    }
+
+    const categories = ["punctuality", "reliability", "technicalSkills", "autonomy", "teamwork", "communication"];
+    for (const cat of categories) {
+      const val = evaluation[cat];
+      if (val === undefined || val === null || !Number.isInteger(val) || val < 1 || val > 4) {
+        return res.status(400).json({
+          error: "La scheda di valutazione è incompleta o contiene valori fuori dall'intervallo 1-4",
+        });
+      }
+    }
+
+    // Aggiornamento stato tirocinio a completed
+    app.status = "completed";
+    app.evaluation = evaluation;
+    app.feedback = feedback.trim();
+    app.certificateUnlocked = true;
+    app.completedAt = new Date();
+
+    app.statusHistory.push({
+      status: "completed",
+      changedAt: new Date(),
+      changedBy: req.user.id,
+      role: "company",
+    });
+
+    await app.save();
+
+    // Invio email asincrono
+    try {
+      const student = app.studentId;
+      const school = app.schoolId;
+      await sendInternshipCompletedEmail(
+        student.email,
+        school.email,
+        student,
+        internship.title,
+        evaluation,
+        feedback.trim()
+      );
+    } catch (mailError) {
+      console.error("Errore durante l'invio dell'email di conclusione tirocinio:", mailError);
+    }
+
+    return res.status(200).json(mapApplicationToDetail(app));
+  } catch (error) {
+    console.error("Errore in completeInternship:", error);
     return res.status(500).json({ error: "Errore interno del server" });
   }
 }
