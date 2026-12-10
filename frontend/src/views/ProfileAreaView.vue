@@ -23,6 +23,35 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           <!-- Colonna Sinistra: Bottoni Azione -->
           <div class="space-y-4">
+            <!-- Pulsanti dedicati esclusivi per lo studente (MU-Fig.7, US-06) -->
+            <template v-if="currentUser.role === 'student'">
+              <button
+                @click="$router.push('/profile/applications')"
+                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
+              >
+                {{ t('Visualizza candidature', 'View applications') }}
+              </button>
+              <button
+                @click="$router.push('/profile/favorites')"
+                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
+              >
+                {{ t('Visualizza offerte di tirocinio preferite', 'View favorite internships') }}
+              </button>
+              <button
+                @click="$router.push('/profile/experiences')"
+                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
+              >
+                {{ t('Esperienze passate', 'Past experiences') }}
+              </button>
+              <button
+                @click="$router.push('/profile/documents')"
+                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
+              >
+                {{ t('Scarica modulistica', 'Download documents') }}
+              </button>
+            </template>
+
+            <!-- Azioni comuni a tutti i ruoli (US-05) -->
             <button
               @click="$router.push('/profile/edit')"
               class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
@@ -58,6 +87,10 @@
                 <template v-if="currentUser.role === 'student'">
                   <p><strong>{{ t('Corso di Studi:', 'Degree Course:') }}</strong> <span class="font-medium">{{ currentUser.degreeCourse }}</span></p>
                   <p><strong>{{ t('Livello Target:', 'Target Level:') }}</strong> <span class="font-medium capitalize">{{ currentUser.targetLevel }}</span></p>
+                  <p v-if="associatedSchool">
+                    <strong>{{ t('Scuola di appartenenza:', 'Associated School:') }}</strong>
+                    <span class="font-medium"> {{ associatedSchool.name }}</span>
+                  </p>
                 </template>
 
                 <template v-if="currentUser.role === 'company'">
@@ -113,6 +146,7 @@ import { languageState, setLanguage, t } from '../states/language.js';
 
 const router = useRouter();
 const fetchedUser = ref(null);
+const associatedSchool = ref(null);
 
 const currentUser = computed(() => fetchedUser.value || loggedUser.school || loggedUser);
 
@@ -138,6 +172,25 @@ onMounted(async () => {
     return;
   }
   try {
+    // Per lo studente interroghiamo l'endpoint dedicato che include anche i dati della scuola (US-06, MU-Fig.7)
+    if (loggedUser.role === 'student') {
+      const resStudent = await fetch('http://localhost:3000/api/v1/students/me', {
+        headers: {
+          Authorization: `Bearer ${loggedUser.token}`,
+        },
+      });
+      if (resStudent.ok) {
+        const dataStudent = await resStudent.json();
+        if (dataStudent.student) {
+          fetchedUser.value = dataStudent.student;
+          associatedSchool.value = dataStudent.school || null;
+          updateLoggedUser(dataStudent.student);
+          return;
+        }
+      }
+    }
+
+    // Chiamata standard US-05 per utenti Company e School o fallback
     const res = await fetch('http://localhost:3000/api/v1/users/me', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
