@@ -19,6 +19,8 @@ tags:
     description: Operazioni relative alle aziende ed enti (US-03)
   - name: Users
     description: Operazioni di gestione del profilo personale e dell'account utente (US-05)
+  - name: StudentArea
+    description: Operazioni relative all'area personale studente, preferiti, candidature, esperienze e modulistica (US-06)
   - name: Internships
     description: Operazioni relative alle offerte di tirocinio (US-11)
   - name: Applications
@@ -439,6 +441,230 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Email già registrata nel sistema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me:
+    get:
+      tags:
+        - StudentArea
+      summary: Visualizzazione area personale dello studente
+      description: |
+        Restituisce i dati anagrafici e formativi dello studente autenticato insieme alle informazioni dell'istituto scolastico associato (US-06, MU-Fig.7).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dati di profilo e istituto scolastico recuperati con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentAreaProfileResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente o scuola associata non trovati.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/favorites:
+    get:
+      tags:
+        - StudentArea
+      summary: Visualizzazione delle offerte di tirocinio preferite
+      description: |
+        Restituisce l'elenco delle offerte di tirocinio salvate nei preferiti dallo studente autenticato, nello stesso ordine di aggiunta (AC-US06-01, MU-Fig.9).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco delle offerte preferite recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FavoriteInternshipSummary'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/favorites/{internshipId}:
+    delete:
+      tags:
+        - StudentArea
+      summary: Rimozione di un'offerta dai preferiti
+      description: |
+        Rimuove l'offerta di tirocinio specificata dai preferiti dello studente autenticato e restituisce l'elenco aggiornato (AC-US06-01).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: internshipId
+          in: path
+          required: true
+          description: Identificativo univoco dell'offerta di tirocinio da rimuovere dai preferiti.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+      responses:
+        '200':
+          description: Offerta rimossa con successo e lista aggiornata restituita.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteRemovalResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente non trovato, offerta inesistente o non presente nei preferiti.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/applications:
+    get:
+      tags:
+        - StudentArea
+      summary: Consultazione dello stato delle candidature inviate
+      description: |
+        Restituisce l'elenco delle candidature inviate dallo studente con il relativo stato corrente e lo storico dei cambi di stato (AC-US06-02, MU-Fig.8).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco delle candidature inviate recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentApplicationSummary'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/experiences:
+    get:
+      tags:
+        - StudentArea
+      summary: Consultazione dello storico delle esperienze passate e feedback
+      description: |
+        Restituisce l'elenco dei tirocini conclusi con successo dallo studente (stato completed), comprensivi di scheda di valutazione finale e feedback aziendale (AC-US06-02).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco dei tirocini conclusi e relativi feedback recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentExperienceSummary'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/school-documents:
+    get:
+      tags:
+        - StudentArea
+      summary: Accesso alla modulistica burocratica della propria scuola
+      description: |
+        Restituisce i dati della scuola associata e l'elenco dei soli moduli burocratici attivi caricati dall'istituto (AC-US06-03, MU-Fig.15). Se non sono presenti documenti, restituisce un array vuoto con messaggio informativo.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco dei documenti della scuola recuperato con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolDocumentsResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Studente o scuola associata non trovati.
           content:
             application/json:
               schema:
@@ -2319,3 +2545,281 @@ components:
               format: date-time
               description: Data e ora di conclusione del tirocinio.
               example: "2026-12-08T16:00:00.000Z"
+
+    StudentAreaProfileResponse:
+      type: object
+      required:
+        - student
+        - school
+      properties:
+        student:
+          $ref: '#/components/schemas/Student'
+        school:
+          $ref: '#/components/schemas/School'
+
+    FavoriteInternshipSummary:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - sector
+        - workMode
+        - target
+        - startDate
+        - endDate
+        - availableSpots
+        - status
+        - companyId
+        - companyName
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        title:
+          type: string
+          example: "Sviluppatore Web Frontend"
+        description:
+          type: string
+          example: "Affiancamento al team frontend nella realizzazione di interfacce web."
+        sector:
+          type: string
+          example: "Informatica"
+        workMode:
+          type: string
+          enum: [onsite, remote, hybrid]
+          example: "hybrid"
+        target:
+          type: string
+          enum: [high_school, university, both]
+          example: "both"
+        startDate:
+          type: string
+          format: date
+          example: "2026-09-01"
+        endDate:
+          type: string
+          format: date
+          example: "2026-12-01"
+        availableSpots:
+          type: integer
+          example: 3
+        status:
+          type: string
+          enum: [active, archived]
+          example: "active"
+        companyId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        companyName:
+          type: string
+          example: "TechNova Srl"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-08-15T10:00:00.000Z"
+
+    FavoriteRemovalResponse:
+      type: object
+      required:
+        - message
+        - favorites
+      properties:
+        message:
+          type: string
+          example: "Offerta rimossa dai preferiti"
+        favorites:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoriteInternshipSummary'
+
+    StudentApplicationSummary:
+      type: object
+      required:
+        - id
+        - internshipId
+        - internshipTitle
+        - companyId
+        - companyName
+        - sector
+        - workMode
+        - startDate
+        - endDate
+        - status
+        - statusHistory
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        internshipId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        internshipTitle:
+          type: string
+          example: "Sviluppatore Web Frontend"
+        companyId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        companyName:
+          type: string
+          example: "TechNova Srl"
+        sector:
+          type: string
+          example: "Informatica"
+        workMode:
+          type: string
+          enum: [onsite, remote, hybrid]
+          example: "hybrid"
+        startDate:
+          type: string
+          format: date
+          example: "2026-09-01"
+        endDate:
+          type: string
+          format: date
+          example: "2026-12-01"
+        status:
+          type: string
+          enum: [pending, accepted, awaiting_school, active, rejected, cancelled, completed]
+          example: "pending"
+        rejectionReason:
+          type: string
+          example: "Requisiti non allineati alle esigenze attuali."
+        statusHistory:
+          type: array
+          items:
+            type: object
+            required:
+              - status
+              - changedAt
+              - role
+            properties:
+              status:
+                type: string
+                example: "pending"
+              changedAt:
+                type: string
+                format: date-time
+                example: "2026-08-20T10:00:00.000Z"
+              role:
+                type: string
+                example: "student"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+
+    StudentExperienceSummary:
+      type: object
+      required:
+        - id
+        - internshipTitle
+        - companyName
+        - sector
+        - startDate
+        - endDate
+        - certificateUnlocked
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e7a"
+        internshipTitle:
+          type: string
+          example: "Backend Developer Junior"
+        companyName:
+          type: string
+          example: "TechNova Srl"
+        sector:
+          type: string
+          example: "Informatica"
+        startDate:
+          type: string
+          format: date
+          example: "2026-02-01"
+        endDate:
+          type: string
+          format: date
+          example: "2026-05-31"
+        completedAt:
+          type: string
+          format: date-time
+          example: "2026-06-01T15:00:00.000Z"
+        evaluation:
+          $ref: '#/components/schemas/EvaluationSchema'
+        feedback:
+          type: string
+          example: "Ottimo lavoro svolto, studente molto proattivo e puntuale."
+        certificateUnlocked:
+          type: boolean
+          example: true
+
+    SchoolDocumentSummary:
+      type: object
+      required:
+        - id
+        - title
+        - fileName
+        - mimeType
+        - fileSize
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
+        title:
+          type: string
+          example: "Modulo richiesta attivazione tirocinio"
+        description:
+          type: string
+          example: "Modulo da compilare e consegnare alla segreteria prima dell'avvio."
+        fileName:
+          type: string
+          example: "modulo-richiesta-tirocinio.pdf"
+        mimeType:
+          type: string
+          example: "application/pdf"
+        fileSize:
+          type: integer
+          example: 1048576
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-01-10T09:00:00.000Z"
+
+    SchoolDocumentsResponse:
+      type: object
+      required:
+        - school
+        - documents
+      properties:
+        school:
+          type: object
+          required:
+            - id
+            - name
+            - schoolType
+          properties:
+            id:
+              type: string
+              example: "60c72b2f9b1d8b2d88f34e5a"
+            name:
+              type: string
+              example: "Istituto Tecnico Industriale Statale G. Marconi"
+            schoolType:
+              type: string
+              enum: [superiore, università]
+              example: "superiore"
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchoolDocumentSummary'
+        message:
+          type: string
+          example: "La tua scuola non ha ancora caricato documenti."
