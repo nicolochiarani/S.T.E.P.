@@ -239,6 +239,54 @@ const routes = [
     },
   },
   {
+    path: '/profile/applications',
+    name: 'StudentApplications',
+    component: () => import('../views/StudentApplicationsView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/profile/favorites',
+    name: 'StudentFavorites',
+    component: () => import('../views/StudentFavoriteInternshipsView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/profile/experiences',
+    name: 'StudentExperiences',
+    component: () => import('../views/StudentExperiencesView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/profile/documents',
+    name: 'SchoolDocuments',
+    component: () => import('../views/SchoolDocumentsView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
     path: '/register/student/complete',
     name: 'StudentRegister',
     component: StudentRegisterView,

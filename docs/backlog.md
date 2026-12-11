@@ -168,6 +168,36 @@ In questa area è possibile visualizzare, modificare ed eliminare il proprio pro
 
 ---
 
+## US-06 — Area personale di un utente studente
+
+- **Collegamenti:** RF-06; UC-05; epica `gestione-profilo`
+- **Specifiche:** `specs/gestione-profilo/us-06-area-personale-studente/spec.md`, `specs/gestione-profilo/us-06-area-personale-studente/plan.md`, `specs/gestione-profilo/intent.md`
+- **Story Points:** 3
+- **Valore:** 4
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come utente studente autenticato, voglio accedere alla mia area personale per visualizzare i miei dati di profilo e della scuola associata, gestire le offerte preferite, monitorare le candidature inviate, consultare le esperienze passate con feedback e accedere alla modulistica scolastica.
+
+**Descrizione / Valore di business:**
+Questo modulo completa l'area personale riservata allo studente (MU-Fig.7), estendendo le funzionalità di base dell'utente (US-05) con la gestione persistente delle offerte salvate nei preferiti (MU-Fig.9), il monitoraggio dello stato di avanzamento delle candidature inviate con legenda stati e tracciabilità (MU-Fig.8), la consultazione dello storico dei tirocini conclusi con valutazione delle competenze e feedback aziendale, e l'accesso alla sezione dedicata alla modulistica burocratica della scuola di appartenenza (MU-Fig.15).
+
+### Criteri di Accettazione
+- **AC-US06-01 (Offerte preferite):** Given uno studente autenticato nella propria area personale, When consulta la sezione dei preferiti o rimuove un'offerta salvata, Then il sistema mantiene la persistenza dell'elenco aggiornato (`GET /api/v1/students/me/favorites`, `DELETE /api/v1/students/me/favorites/:internshipId`), restituisce 200 con la lista aggiornata e aggiorna immediatamente la vista frontend.
+- **AC-US06-02 (Candidature ed esperienze passate):** Given uno studente autenticato, When consulta le candidature inviate (`GET /api/v1/students/me/applications`), Then il sistema restituisce 200 con l'elenco ordinato per data decrescente e relativo stato; When consulta le esperienze passate (`GET /api/v1/students/me/experiences`), Then restituisce 200 con i soli tirocini conclusi (`completed`), scheda di valutazione su 6 voci e feedback formale.
+- **AC-US06-03 (Modulistica scolastica):** Given uno studente autenticato associato a un istituto scolastico, When accede alla sezione della modulistica (`GET /api/v1/students/me/school-documents`), Then il sistema restituisce 200 con i metadati dei soli documenti attivi caricati dalla scuola e mostra un messaggio informativo se non sono presenti documenti, predisponendo la vista con pulsanti di download disabilitati in attesa di US-10.
+
+### Task Tecnici Implementati
+- **[BE-01] Modello Dati `SchoolDocument` (`src/models/schoolDocument.js`):** Definizione dello schema Mongoose per la modulistica scolastica (stub in sola lettura per US-06 con `active: true` e indice composto `{ schoolId: 1, active: 1 }`, popolato da US-15 e scaricato da US-10).
+- **[BE-02] Fallback Database Locale & Seeding (`src/utils/devDatabase.js`, `src/app.js`):** Connessione con fallback automatico a `mongodb-memory-server` in assenza di `DB_URL` e seeding dimostrativo idempotente (scuola, studente `mario.rossi@itismarconi.edu`, azienda, offerte, 5 candidature in tutti gli stati e modulistica).
+- **[BE-03] API & Controller Area Studente (`src/controllers/studentAreaController.js`, `src/routes/studentAreaRoutes.js`, `src/app.js`):** Implementazione degli endpoint protetti da `authenticateToken` e `requireRole("student")` montati su `/api/v1/students/me` (`GET /`, `GET /favorites`, `DELETE /favorites/:internshipId`, `GET /applications`, `GET /experiences`, `GET /school-documents`) con gestione codici `200`, `401`, `403`, `404` ed esclusione di `passwordHash` e `fileData`.
+- **[DOC-01] Contratto API OpenAPI 3 (`docs/openapi3.yaml`):** Integrazione incrementale del tag `StudentArea`, dei 6 endpoint REST e dei relativi 7 schemi di risposta (`StudentAreaProfileResponse`, `FavoriteInternshipSummary`, `FavoriteRemovalResponse`, `StudentApplicationSummary`, `StudentExperienceSummary`, `SchoolDocumentSummary`, `SchoolDocumentsResponse`).
+- **[FE-01] Internazionalizzazione & Routing (`frontend/src/states/language.js`, `frontend/src/router/index.js`):** Aggiunta delle chiavi bilingue ITA/ENG e helper (`tStatus`, `tEvaluation`, `tEvaluationScore`, `tStudent`), e registrazione delle 4 rotte protette (`/profile/applications`, `/profile/favorites`, `/profile/experiences`, `/profile/documents`) con guardia di ruolo `student`.
+- **[FE-02] Area Riservata Studente & Viste Dedicate (`ProfileAreaView.vue`, `StudentApplicationsView.vue`, `StudentFavoriteInternshipsView.vue`, `StudentExperiencesView.vue`, `SchoolDocumentsView.vue`):** Estensione di `ProfileAreaView.vue` con i 4 pulsanti studente (`MU-Fig.7`) e implementazione delle viste dedicate per candidature (`MU-Fig.8`), preferiti con rimozione istantanea (`MU-Fig.9`), esperienze passate con valutazione e feedback, e modulistica scolastica (`MU-Fig.15`).
+- **[QA-01] Suite di Test Automatici (`test/gestione-profilo/studentArea.test.js`):** Suite completa con Jest + Supertest (15 test `[INT]`) a verifica di tutti i criteri di accettazione, isolamento per istituto, rimozione preferiti, autorizzazioni e assenza di regressioni sui 119 test totali del progetto.
+
+---
+
 ## US-11 — Creazione e pubblicazione delle offerte di tirocinio
 
 - **Collegamenti:** RF-10; UC-09; EP-04: Gestione del Ciclo di Vita delle Offerte di Tirocinio
