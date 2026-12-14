@@ -27,13 +27,60 @@
               {{ t('Consulta lo storico dei tirocini conclusi con successo, le schede di valutazione delle competenze e i feedback rilasciati dalle aziende.', 'Review the history of successfully completed internships, skill evaluations, and feedback issued by companies.') }}
             </p>
           </div>
-          <button
-            @click="goBack"
-            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-xs font-bold transition flex items-center space-x-1 shrink-0"
-          >
-            <span>&larr;</span>
-            <span>{{ t('Area Riservata', 'Reserved Area') }}</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <!-- Pulsante Download Attestato Cumulativo (US-07, AC-US07-01, AC-US07-02) -->
+            <button
+              type="button"
+              @click="downloadCertificate"
+              :disabled="experiences.length === 0 || downloading"
+              :title="experiences.length === 0 ? tStudent('noCompletedExperiencesTooltip') : tStudent('downloadCertificate')"
+              class="px-5 py-2.5 rounded-full text-xs font-bold transition flex items-center space-x-2 shadow-sm"
+              :class="experiences.length > 0 && !downloading
+                ? 'bg-[#3b9aa2] hover:bg-[#32858d] text-white cursor-pointer hover:shadow-md'
+                : 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-60 border border-gray-300'"
+            >
+              <!-- Icona spinner durante il download -->
+              <svg v-if="downloading" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <!-- Icona download -->
+              <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>{{ downloading ? tStudent('downloadingCertificate') : tStudent('downloadCertificate') }}</span>
+            </button>
+
+            <!-- Pulsante Torna ad Area Riservata -->
+            <button
+              @click="goBack"
+              class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-xs font-bold transition flex items-center space-x-1 shrink-0"
+            >
+              <span>&larr;</span>
+              <span>{{ t('Area Riservata', 'Reserved Area') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alert per notifica download attestato -->
+        <div v-if="downloadError" class="mb-6 bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-center justify-between text-sm">
+          <div class="flex items-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ downloadError }}</span>
+          </div>
+          <button @click="downloadError = null" class="text-rose-500 hover:text-rose-700 text-xs font-bold">&times;</button>
+        </div>
+
+        <div v-if="downloadSuccess" class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-2xl flex items-center justify-between text-sm">
+          <div class="flex items-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ downloadSuccess }}</span>
+          </div>
+          <button @click="downloadSuccess = null" class="text-emerald-500 hover:text-emerald-700 text-xs font-bold">&times;</button>
         </div>
 
         <!-- Indicatore di caricamento -->
@@ -59,9 +106,15 @@
             </svg>
           </div>
           <h3 class="text-lg font-bold text-gray-800 mb-1">{{ tStudent('experiencesEmpty') }}</h3>
-          <p class="text-gray-500 text-sm mb-6 max-w-md mx-auto">
+          <p class="text-gray-500 text-sm mb-4 max-w-md mx-auto">
             {{ t('I tirocini completati con la relativa valutazione aziendale e l’attestato finale appariranno in questa sezione.', 'Completed internships with their company evaluation and final certificate will appear in this section.') }}
           </p>
+          <div class="mb-6 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs font-medium max-w-md mx-auto flex items-center space-x-2 text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ tStudent('noCompletedExperiencesTooltip') }}</span>
+          </div>
           <button
             @click="goHome"
             class="px-6 py-3 bg-[#3b9aa2] hover:bg-[#32858d] text-white font-bold rounded-full text-sm shadow transition"
@@ -195,6 +248,9 @@ const router = useRouter();
 const experiences = ref([]);
 const loading = ref(true);
 const error = ref(null);
+const downloading = ref(false);
+const downloadError = ref(null);
+const downloadSuccess = ref(null);
 
 const evaluationCategories = [
   'punctuality',
@@ -244,6 +300,59 @@ const goBack = () => {
 
 const goHome = () => {
   router.push('/student/dashboard');
+};
+
+const downloadCertificate = async () => {
+  if (experiences.value.length === 0 || downloading.value) return;
+
+  downloading.value = true;
+  downloadError.value = null;
+  downloadSuccess.value = null;
+
+  try {
+    const lang = languageState.lang === 'en' ? 'en' : 'it';
+    const res = await fetch(`http://localhost:3000/api/v1/students/me/certificate?lang=${lang}`, {
+      headers: {
+        Authorization: `Bearer ${loggedUser.token}`,
+      },
+    });
+
+    if (res.ok) {
+      let filename = 'attestato-tirocini.pdf';
+      const disposition = res.headers.get('Content-Disposition') || res.headers.get('content-disposition');
+      if (disposition && disposition.includes('filename=')) {
+        const matches = disposition.match(/filename=["']?([^"';]+)["']?/);
+        if (matches && matches[1]) {
+          filename = matches[1];
+        }
+      }
+
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+
+      downloadSuccess.value = tStudent('certificateDownloadSuccess');
+      setTimeout(() => {
+        downloadSuccess.value = null;
+      }, 5000);
+    } else {
+      const errData = await res.json().catch(() => ({}));
+      downloadError.value = errData.error || tStudent('certificateDownloadError');
+    }
+  } catch (err) {
+    console.error('Errore download attestato:', err);
+    downloadError.value = languageState.lang === 'en'
+      ? 'Connection error during certificate download.'
+      : 'Errore di connessione durante il download dell’attestato.';
+  } finally {
+    downloading.value = false;
+  }
 };
 
 const formatDate = (dateString) => {
