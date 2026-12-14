@@ -184,6 +184,28 @@ export const studentAreaTranslations = {
     en: 'Certificate unlocked',
   },
 
+  // Attestati di tirocinio (US-07, AC-US07-01, AC-US07-02)
+  downloadCertificate: {
+    it: 'Scarica attestato cumulativo',
+    en: 'Download cumulative certificate',
+  },
+  downloadingCertificate: {
+    it: 'Generazione PDF in corso...',
+    en: 'Generating PDF...',
+  },
+  noCompletedExperiencesTooltip: {
+    it: "L'attestato cumulativo sarà scaricabile al completamento del tuo primo tirocinio.",
+    en: 'The cumulative certificate will be available for download upon completion of your first internship.',
+  },
+  certificateDownloadSuccess: {
+    it: 'Attestato scaricato con successo.',
+    en: 'Certificate downloaded successfully.',
+  },
+  certificateDownloadError: {
+    it: "Errore durante il download dell'attestato.",
+    en: 'Error downloading the certificate.',
+  },
+
   // Modulistica scolastica (MU-Fig.15, AC-US06-03)
   documentsTitle: {
     it: 'Modulistica Scolastica',
