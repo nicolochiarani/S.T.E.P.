@@ -198,6 +198,35 @@ Questo modulo completa l'area personale riservata allo studente (MU-Fig.7), este
 
 ---
 
+## US-07 — Scaricamento attestato con storico dei tirocini svolti
+
+- **Collegamenti:** RF-06; UC-05; epica `gestione-profilo`
+- **Specifiche:** `specs/gestione-profilo/us-07-download-attestati/spec.md`, `specs/gestione-profilo/us-07-download-attestati/plan.md`, `specs/gestione-profilo/intent.md`
+- **Story Points:** 3
+- **Valore:** 3
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come studente voglio poter scaricare lo storico di tutti i miei tirocini svolti in modo da avere un attestato che certifichi le mie esperienze e io possa mostrarle alle aziende in futuri colloqui.
+
+**Descrizione / Valore di business:**
+Questo modulo arricchisce l'area personale riservata allo studente (MU-Fig.7) e la sezione delle esperienze passate (`StudentExperiencesView.vue`), offrendo la generazione e il download automatico in formato PDF di un attestato ufficiale cumulativo. Il documento riepiloga e certifica le competenze acquisite dallo studente al termine di tutti i percorsi formativi conclusi con successo, riportando anagrafica, istituto di provenienza, dettagli del tirocinio, scheda di valutazione a 6 categorie (voti 1–4) e feedback aziendali, per agevolare la presentazione del proprio profilo nei colloqui di lavoro e la certificazione dei crediti/PCTO.
+
+### Criteri di Accettazione
+- **AC-US07-01 (Generazione e download attestato cumulativo):** Given uno studente autenticato con almeno un tirocinio concluso con successo nel proprio storico (candidatura con `status === "completed"` e `certificateUnlocked: true`), When richiede il download dell'attestato cumulativo dello storico tirocini dall'area personale o dalla vista delle esperienze passate (`GET /api/v1/students/me/certificate`), Then il sistema aggrega i dati anagrafici dello studente, le informazioni dell'istituto associato, l'elenco cronologico dei tirocini svolti con relative valutazioni a 6 voci (1–4) e feedback aziendale, genera dinamicamente un documento in formato PDF e risponde 200 con `Content-Type: application/pdf` e `Content-Disposition: attachment; filename="attestato-tirocini-<cognome>-<nome>.pdf"`.
+- **AC-US07-02 (Blocco del download per storico vuoto):** Given uno studente autenticato che non ha svolto alcun tirocinio (nessuna candidatura in stato `"completed"` con `certificateUnlocked: true`), When visualizza la sezione Esperienze/Attestati o tenta di scaricare l'attestato, Then l'interfaccia frontend presenta il pulsante di download in stato disabilitato con avviso esplicito e l'endpoint backend risponde con errore 400 (`{ "error": "Nessun tirocinio completato disponibile per generare l'attestato" }`), impedendo la generazione e il download del documento.
+- **AC-US07-03 (Sicurezza e autorizzazioni):** Given una richiesta priva di header di autorizzazione o con token non valido/scaduto, When invoca l'endpoint di download, Then il sistema risponde 401; Given una richiesta con token di ruolo diverso da `student` (es. `company`, `school`), When invoca l'endpoint, Then il sistema risponde 403; Given un token valido per uno studente o scuola non trovati nel database, Then risponde 404.
+
+### Task Tecnici Implementati
+- **[BE-01] Generatore PDF In-Memory (`src/utils/certificatePdfGenerator.js`, `package.json`):** Aggiunta della dipendenza pura JS `pdfkit` in `dependencies` e implementazione del modulo `generateCertificatePdf` con rendering A4 completamente in memoria (`Promise<Buffer>`), layout responsive e supporto bilingue IT/EN (`RNF3`) per intestazione S.T.E.P., dati studente/istituto, riepilogo tirocini, griglia di valutazione a 6 voci e feedback del tutor.
+- **[BE-02] Controller & Route Download Attestato (`src/controllers/studentAreaController.js`, `src/routes/studentAreaRoutes.js`):** Implementazione dell'handler `downloadCertificate` e registrazione della rotta protetta `GET /api/v1/students/me/certificate` (con `authenticateToken` e `requireRole("student")`), con query MongoDB in sola lettura, gestione parametro opzionale `?lang=it|en`, blocco `400` se lo storico tirocini è vuoto (`AC-US07-02`), sanificazione del nome file e restituzione dello stream PDF con header `Content-Disposition` (`AC-US07-01`).
+- **[DOC-01] Contratto API OpenAPI 3 (`docs/openapi3.yaml`):** Aggiornamento della specifica OpenAPI 3 con documentazione completa dell'endpoint `GET /students/me/certificate` sotto il tag `StudentArea`, parametro query `lang`, security `bearerAuth` e risposte documentate (`200` con `application/pdf` binary e header `Content-Disposition`, `400`, `401`, `403`, `404`, `500`).
+- **[FE-01] Internazionalizzazione & Traduzioni (`frontend/src/states/language.js`):** Aggiunta delle chiavi bilingue ITA/ENG in `studentAreaTranslations` per il pulsante di download, stato di caricamento spinner, tooltip per storico vuoto e notifiche di successo/errore.
+- **[FE-02] Vista Esperienze Passate & Download PDF (`frontend/src/views/StudentExperiencesView.vue`, `frontend/dist/`):** Aggiunta nell'header della vista Esperienze del pulsante primario pill in palette teal (`#3b9aa2`) con icona download, gestione stato attivo/disabilitato se `experiences.length === 0`, download automatico del file binario via Blob e `URL.createObjectURL`, gestione banner informativi/alert e build di produzione Vite eseguita con successo.
+- **[QA-01] Suite di Test Automatici (`test/gestione-profilo/studentCertificate.test.js`):** Suite di test Jest + Supertest con `MongoMemoryServer` (12 test `[INT]`) a copertura di download PDF `200` con verifica magic bytes `%PDF-` ed `%%EOF`, supporto multilingua `?lang=en` e fallback, blocco `400` su storico vuoto/incompleto, controlli di sicurezza `401`, `403`, `404` e verifica di non regressione sui 131 test totali del progetto.
+
+---
+
 ## US-11 — Creazione e pubblicazione delle offerte di tirocinio
 
 - **Collegamenti:** RF-10; UC-09; EP-04: Gestione del Ciclo di Vita delle Offerte di Tirocinio
