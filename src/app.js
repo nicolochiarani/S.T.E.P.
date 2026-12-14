@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,13 +12,13 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import internshipRoutes from "./routes/internshipRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
-import { connectDatabase } from "./utils/devDatabase.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 3000;
+const dbUrl = process.env.DB_URL;
 
 app.use(cors());
 app.use(express.json());
@@ -60,7 +61,12 @@ app.get(/^(?!\/api).*/, (req, res) => {
 
 async function start() {
   try {
-    await connectDatabase();
+    if (dbUrl) {
+      await mongoose.connect(dbUrl);
+      console.log("Connesso a MongoDB");
+    } else {
+      console.warn("DB_URL non definito nelle variabili d'ambiente.");
+    }
 
     app.listen(port, "0.0.0.0", () => {
       console.log(`Server S.T.E.P. in ascolto sulla porta ${port}`);
