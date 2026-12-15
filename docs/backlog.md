@@ -280,3 +280,44 @@ Questo modulo digitalizza completamente il processo di gestione e approvazione d
 - **[FE-01] Dashboard & Integrazione Vista Offerte (`CompanyHomeView.vue`, `CompanyInternshipsView.vue`, `router/index.js`):** Inserimento dei pulsanti per accedere alle pratiche in attesa di approvazione scolastica e alle candidature ricevute su ciascun annuncio attivo.
 - **[FE-02] Viste di Gestione Candidature (`InternshipApplicationsView.vue`, `ApplicationDetailView.vue`, `AwaitingSchoolApplicationsView.vue`):** Implementata la lista dei candidati dell'offerta, la vista dettagliata del profilo e dello storico con pulsanti di consultazione inline per i file e modali di pre-accettazione o rifiuto, e il monitoraggio delle pratiche in attesa scuola.
 - **[QA-01] Suite di Test (`test/iter-tirocini/application-management.test.js`):** Creata una suite di test d'integrazione ed autorizzazione completa superando il 100% dei test senza alcuna regressione sulle funzionalità della piattaforma.
+
+---
+
+# Backlog – US-08: Ricerca Avanzata, per Keyword e Intelligente (IA) dei Tirocini
+
+## Riepilogo User Story
+
+| Campo | Dettaglio |
+| :--- | :--- |
+| **ID** | `US-08` |
+| **Titolo** | Ricerca Avanzata, per Keyword e Intelligente (IA) dei Tirocini |
+| **Attore** | Studente autenticato (`student`) |
+| **Priorità** | Must Have |
+| **Stato** | In Progress |
+| **Mockup di riferimento** | `MU-Fig.11` (Home Page Studente), `MU-Fig.12` (Ricerca dei Tirocini) |
+| **Sblocca / Dipendenze** | Richiede `US-01` (Studenti), `US-02` (Login JWT), `US-03` (Aziende/Enti), `US-05` (Profilo studente) e `US-11` (Pubblicazione offerte); abilita `US-09` (Preferiti e monitoraggio) e `US-17` (Candidatura rapida) |
+
+## User Story
+**Come** studente autenticato,  
+**voglio** poter cercare e filtrare le offerte di tirocinio combinando l'Intelligenza Artificiale (tramite i dati pubblici del mio profilo e descrizioni in linguaggio naturale), ricerche per parole chiave e un pannello di filtri avanzati,  
+**in modo da** individuare rapidamente le opportunità più compatibili con il mio percorso formativo e le mie aspirazioni.
+
+## Criteri di Accettazione
+- **AC-US08-01 (Raccomandazione IA automatica e da linguaggio naturale):** *Given* uno studente autenticato nella Home Page (`MU-Fig.11`) o nella schermata di ricerca (`MU-Fig.12`) senza keyword o filtri attivi, *When* carica l'elenco delle offerte, *Then* il sistema attiva il motore di Intelligenza Artificiale analizzando i dati pubblici del profilo dello studente (`degreeCourse`, `targetLevel`, `description`) ed eventuali preferenze in linguaggio naturale, restituendo e ordinando i tirocini attivi per compatibilità nella sezione `"Consigliati dall'IA"` (senza mostrare percentuali numeriche sulle card).
+- **AC-US08-02 (Ricerca per parole chiave e ordinamento ibrido):** *Given* uno studente che inserisce una o più parole chiave o frasi nella barra di ricerca (`q`), *When* avvia la ricerca, *Then* il sistema individua corrispondenze dirette e parziali nei titoli, settori, descrizioni, attività, requisiti e keyword delle offerte attive, ordinando i risultati prima per rilevanza rispetto alle parole chiave/filtri e, a parità di punteggio, per affinità calcolata dal motore IA.
+- **AC-US08-03 (Pannello filtri avanzati combinabili):** *Given* uno studente nella schermata di ricerca (`MU-Fig.12`), *When* imposta uno o più parametri dal pannello filtri (`targetLevel`, `sector`, `workMode`, `location`, `startDate`/`endDate`, `onlyAvailable`), *Then* il sistema affina i risultati combinando in AND tutti i filtri selezionati insieme all'eventuale ricerca per keyword e all'ordinamento IA.
+- **AC-US08-04 (Visualizzazione card risultati e navigazione dettaglio):** *Given* un elenco di tirocini restituito dalla ricerca o dai consigli IA, *When* viene renderizzato a schermo (`MU-Fig.11` e `MU-Fig.12`), *Then* ogni scheda evidenzia le informazioni principali dell'offerta (titolo, azienda/ente ospitante, luogo, settore, modalità di lavoro, periodo, posti disponibili e keyword) e consente di aprire la scheda di dettaglio (`MU-Fig.13`).
+- **AC-US08-05 (Controllo accessi e gestione errori):** *Given* un utente non autenticato o con ruolo diverso da `Student` (`401`/`403`) oppure parametri di filtro malformati (`400`), *When* viene invocato l'endpoint di ricerca, *Then* il sistema blocca l'operazione restituendo il relativo codice HTTP di errore.
+
+## Task di Implementazione (Sprint Backlog)
+
+### Backend
+- [ ] **Modelli e indici di ricerca (`src/models/internship.js`, `src/models/student.js`, `src/models/company.js`):** verifica e consolidamento degli indici per interrogare le offerte con `status: "active"` e leggere i campi pubblici del profilo dello studente (`degreeCourse`, `targetLevel`, `description`).
+- [ ] **Servizio di raccomandazione IA (`src/utils/aiMatcher.js`):** implementazione di `AISearchService` (`rankInternshipsForStudent`) con supporto opzionale gratuito all'API Google Gemini (`GEMINI_API_KEY`) e fallback deterministico locale in Node.js (tokenizzazione, normalizzazione e punteggio pesato sui campi dell'offerta) con doppio criterio di ordinamento senza percentuali visibili.
+- [ ] **Controller, Router e API Endpoint (`src/controllers/internshipController.js`, `src/routes/internshipRoutes.js`, `docs/openapi3.yaml`):**
+  - `GET /api/v1/internships/search` (`200`, `400`, `401`, `403`)
+  - Suite di test unitari e di integrazione Jest + Supertest in `test/ricerca-tirocini/internship-search.test.js`.
+
+### Frontend
+- [ ] **Home Page Studente (`frontend/src/views/StudentHomeView.vue` – `MU-Fig.11`, `frontend/src/router/index.js`):** caricamento automatico all'accesso dei tirocini consigliati dall'IA, griglia delle card con informazioni principali dell'offerta e navigazione verso la ricerca (`MU-Fig.12`) e la scheda dettaglio (`MU-Fig.13`).
+- [ ] **Ricerca dei Tirocini (`frontend/src/views/StudentSearchView.vue` – `MU-Fig.12`):** barra di ricerca superiore (`Ricerca con Keyword...` / linguaggio naturale), sezione `"Consigliati dall'IA"` predefinita, pannello filtri laterale (`targetLevel`, `sector`, `workMode`, `location`, `startDate`/`endDate`, `onlyAvailable`) e aggiornamento dinamico dei risultati via `fetch()`.
