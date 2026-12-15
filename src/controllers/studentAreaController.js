@@ -4,6 +4,7 @@ import { School } from "../models/school.js";
 import { Internship } from "../models/internship.js";
 import { Application } from "../models/application.js";
 import { SchoolDocument } from "../models/schoolDocument.js";
+import { generateCertificatePdf } from "../utils/certificatePdfGenerator.js";
 
 function toId(value) {
   if (!value) return "";
@@ -310,5 +311,74 @@ export async function getSchoolDocuments(req, res) {
   } catch (error) {
     console.error("Errore durante GET /students/me/school-documents:", error);
     return res.status(500).json({ error: "Errore interno del server" });
+  }
+}
+
+// 7. GET /api/v1/students/me/certificate (US-07, AC-US07-01, AC-US07-02)
+export async function downloadCertificate(req, res) {
+  try {
+    if (req.user && req.user.role !== "student") {
+      return res.status(403).json({ error: "Utente autenticato con ruolo diverso da Student" });
+    }
+
+    const student = await findStudentByIdSafe(req.user?.id);
+    if (!student) {
+      return res.status(404).json({ error: "Studente non trovato" });
+    }
+
+    const school = await School.findById(student.schoolId);
+    if (!school) {
+      return res.status(404).json({ error: "Scuola associata non trovata" });
+    }
+
+    const lang = req.query.lang === "en" ? "en" : "it";
+
+    const completedApps = await Application.find({
+      studentId: student._id,
+      status: "completed",
+      certificateUnlocked: true,
+    })
+      .populate({
+        path: "internshipId",
+        select: "-coverImage.data -attachments.data",
+        populate: { path: "companyId" },
+      })
+      .sort({ completedAt: -1 });
+
+    if (!completedApps || completedApps.length === 0) {
+      return res.status(400).json({
+        error: "Nessun tirocinio completato disponibile per generare l'attestato",
+      });
+    }
+
+    const pdfBuffer = await generateCertificatePdf({
+      student,
+      school,
+      experiences: completedApps,
+      lang,
+    });
+
+    const sanitize = (str) =>
+      (str || "")
+        .toLowerCase()
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+
+    const safeSurname = sanitize(student.surname) || "studente";
+    const safeName = sanitize(student.name) || "anonimo";
+    const filename = `attestato-tirocini-${safeSurname}-${safeName}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", pdfBuffer.length);
+
+    return res.status(200).send(pdfBuffer);
+  } catch (error) {
+    console.error("Errore durante GET /students/me/certificate:", error);
+    return res.status(500).json({ error: "Errore interno durante la generazione dell'attestato" });
   }
 }

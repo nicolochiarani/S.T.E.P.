@@ -20,7 +20,7 @@ tags:
   - name: Users
     description: Operazioni di gestione del profilo personale e dell'account utente (US-05)
   - name: StudentArea
-    description: Operazioni relative all'area personale studente, preferiti, candidature, esperienze e modulistica (US-06)
+    description: Operazioni relative all'area personale studente, preferiti, candidature, esperienze, modulistica e download attestati (US-06, US-07)
   - name: Internships
     description: Operazioni relative alle offerte di tirocinio (US-11)
   - name: Applications
@@ -669,6 +669,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /students/me/certificate:
+    get:
+      tags:
+        - StudentArea
+      summary: Download attestato cumulativo dello storico dei tirocini svolti
+      description: |
+        Genera dinamicamente e restituisce in streaming o buffer un documento PDF contenente l'attestato che certifica lo storico di tutti i tirocini completati con successo dallo studente autenticato, includendo dati anagrafici, istituto scolastico o universitario di riferimento, date di inizio e fine, data di completamento, descrizione delle attività, scheda di valutazione su 6 categorie e feedback formale aziendale (US-07, AC-US07-01).
+        Se lo studente non ha completato alcun tirocinio (storico vuoto), il download viene bloccato (AC-US07-02).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lang
+          in: query
+          required: false
+          description: Parametro facoltativo per specificare la lingua delle intestazioni e delle diciture dell'attestato (it o en). Default 'it' (RNF3).
+          schema:
+            type: string
+            enum: [it, en]
+            default: it
+          example: "it"
+      responses:
+        '200':
+          description: Documento PDF dell'attestato cumulativo dei tirocini svolti generato con successo.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Header di allegato per il download del file (es. `attachment; filename="attestato-tirocini-rossi-mario.pdf"`).
+              example: 'attachment; filename="attestato-tirocini-rossi-mario.pdf"'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Nessun tirocinio completato/sbloccato disponibile per generare l'attestato (AC-US07-02).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Nessun tirocinio completato disponibile per generare l'attestato"
+        '401':
+          description: Token JWT mancante, malformato o scaduto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Token JWT mancante o non valido"
+        '403':
+          description: Accesso negato (utente autenticato con ruolo diverso da student).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Utente autenticato con ruolo diverso da Student"
+        '404':
+          description: Studente o istituto scolastico non trovato (oppure nessun tirocinio completato).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Studente non trovato"
+        '500':
+          description: Errore interno durante la generazione del PDF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Errore interno durante la generazione dell'attestato"
 
   /schools/verify-vat:
     post:
