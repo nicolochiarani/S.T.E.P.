@@ -39,9 +39,24 @@
             {{ t('Da qui puoi caricare la modulistica e approvare le richieste di tirocinio dei tuoi studenti registrati con il dominio', 'From here you can upload forms and approve internship requests for your students registered with the domain') }} <strong>@{{ loggedUser.school.domain }}</strong>.
           </p>
         </div>
-        <div class="mt-6">
-          <button @click="handleSimulateUpload" class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition">
-            {{ t('Gestisci Modulistica (US-15)', 'Manage Forms (US-15)') }}
+        <div class="mt-6 flex flex-col gap-3">
+          <button
+            @click="$router.push('/school/documents/upload')"
+            class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition text-center"
+          >
+            {{ t('Carica documenti', 'Upload documents') }}
+          </button>
+          <button
+            @click="$router.push('/school/documents/manage')"
+            class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold py-3 px-4 rounded-full shadow-sm transition text-center border border-gray-200"
+          >
+            {{ t('Aggiorna documenti', 'Update documents') }}
+          </button>
+          <button
+            @click="handleRequestsClick"
+            class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold py-3 px-4 rounded-full shadow-sm transition text-center border border-gray-200"
+          >
+            {{ t('Visualizza richieste di tirocinio', 'View internship requests') }}
           </button>
         </div>
       </div>
@@ -66,7 +81,7 @@ const handleLogout = () => {
   router.push('/');
 };
 
-const handleSimulateUpload = () => {
-  alert((t('Funzionalità di gestione modulistica attiva per il dominio ', 'Forms management feature active for domain ')) + (loggedUser.school?.domain || ''));
+const handleRequestsClick = () => {
+  alert(t('La funzionalità di gestione delle richieste di tirocinio sarà attiva con US-16.', 'The internship requests approval feature will be available with US-16.'));
 };
 </script>
