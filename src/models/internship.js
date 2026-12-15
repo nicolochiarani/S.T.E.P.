@@ -99,6 +99,19 @@ const internshipSchema = new mongoose.Schema(
     archivedAt: {
       type: Date,
     },
+    location: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    targetLevel: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    totalSpots: {
+      type: Number,
+    },
   },
   {
     timestamps: true,
@@ -106,8 +119,25 @@ const internshipSchema = new mongoose.Schema(
 );
 
 // Indici per garantire tempi di risposta inferiori ai 2 secondi (RNF4)
-internshipSchema.index({ status: 1, target: 1, sector: 1, companyId: 1 });
-internshipSchema.index({ title: "text", keywords: "text" });
+internshipSchema.index({ status: 1, target: 1, sector: 1, companyId: 1, workMode: 1, location: 1, availableSpots: 1 });
+internshipSchema.index({
+  title: "text",
+  sector: "text",
+  keywords: "text",
+  description: "text",
+  activities: "text",
+  requirements: "text"
+}, {
+  weights: {
+    title: 10,
+    sector: 5,
+    keywords: 5,
+    description: 3,
+    activities: 2,
+    requirements: 2
+  },
+  name: "internship_search_text_index"
+});
 internshipSchema.index({ archivedAt: 1 }, { expireAfterSeconds: 157680000 });
 
 export const Internship = mongoose.model("Internship", internshipSchema);

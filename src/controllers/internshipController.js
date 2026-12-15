@@ -2,6 +2,7 @@ import { Internship } from "../models/internship.js";
 import { Student } from "../models/student.js";
 import { Application } from "../models/application.js";
 import { sendInternshipUpdatedEmail, sendInternshipArchivedEmail } from "../utils/mailer.js";
+import { AISearchService } from "../utils/aiMatcher.js";
 
 export async function createInternship(req, res) {
   try {
@@ -500,6 +501,173 @@ export async function archiveInternship(req, res) {
   } catch (error) {
     return res.status(500).json({
       error: error.message || "Errore durante l'archiviazione dell'offerta di tirocinio",
+    });
+  }
+}
+
+export async function searchInternships(req, res) {
+  try {
+    // 1. Verifica ruolo e recupero studente
+    if (req.user.role !== "student") {
+      return res.status(403).json({ error: "Ruolo non idoneo o diverso da Student" });
+    }
+
+    const student = await Student.findById(req.user.id);
+    if (!student) {
+      return res.status(404).json({ error: "Profilo studente non trovato" });
+    }
+
+    const {
+      q,
+      targetLevel,
+      sector,
+      workMode,
+      location,
+      startDate,
+      endDate,
+      onlyAvailable,
+    } = req.query;
+
+    // 2. Costruzione della query di filtraggio base (status "active")
+    const query = { status: "active" };
+
+    // Verifica se c'è una ricerca esplicita
+    const hasExplicitSearch = !!(
+      q ||
+      targetLevel ||
+      sector ||
+      workMode ||
+      location ||
+      startDate ||
+      endDate ||
+      (onlyAvailable === "true" || onlyAvailable === true)
+    );
+
+    // Filtro per targetLevel (livello formativo target)
+    if (targetLevel) {
+      const tlNormalized = targetLevel.trim().toLowerCase();
+      // Mappatura intelligente del target Level
+      if (
+        tlNormalized.includes("scuola") ||
+        tlNormalized.includes("superiore") ||
+        tlNormalized.includes("diploma") ||
+        tlNormalized.includes("high_school")
+      ) {
+        query.target = { $in: ["high_school", "both"] };
+      } else if (
+        tlNormalized.includes("universit") ||
+        tlNormalized.includes("laurea") ||
+        tlNormalized.includes("triennale") ||
+        tlNormalized.includes("magistrale") ||
+        tlNormalized.includes("university")
+      ) {
+        query.target = { $in: ["university", "both"] };
+      } else {
+        // Cerca per corrispondenza diretta nel campo targetLevel se inserito esplicitamente
+        query.$or = [
+          { targetLevel: { $regex: new RegExp(targetLevel, "i") } },
+          { target: "both" }
+        ];
+      }
+    }
+
+    // Filtro per settore (sector)
+    if (sector) {
+      query.sector = { $regex: new RegExp(sector.trim(), "i") };
+    }
+
+    // Filtro per modalità di lavoro (workMode)
+    if (workMode) {
+      let mappedWorkMode = workMode.trim().toLowerCase();
+      if (mappedWorkMode === "in presenza") mappedWorkMode = "onsite";
+      else if (mappedWorkMode === "remoto") mappedWorkMode = "remote";
+      else if (mappedWorkMode === "misto") mappedWorkMode = "hybrid";
+
+      query.workMode = mappedWorkMode;
+    }
+
+    // Filtro per luogo/sede (location)
+    if (location) {
+      query.location = { $regex: new RegExp(location.trim(), "i") };
+    }
+
+    // Filtro per data inizio minima (startDate)
+    if (startDate) {
+      const start = new Date(startDate);
+      if (isNaN(start.getTime())) {
+        return res.status(400).json({ error: "Formato data inizio (startDate) non valido" });
+      }
+      query.startDate = { $gte: start };
+    }
+
+    // Filtro per data fine massima (endDate)
+    if (endDate) {
+      const end = new Date(endDate);
+      if (isNaN(end.getTime())) {
+        return res.status(400).json({ error: "Formato data fine (endDate) non valido" });
+      }
+      query.endDate = { $lte: end };
+    }
+
+    // Filtro solo offerte con posti disponibili (onlyAvailable)
+    if (onlyAvailable === "true" || onlyAvailable === true) {
+      query.availableSpots = { $gt: 0 };
+    }
+
+    // 3. Eseguiamo la query di filtraggio strutturato su MongoDB popolando l'azienda proprietaria
+    const internships = await Internship.find(query).populate("companyId");
+
+    // 4. Applichiamo il ranking tramite AISearchService
+    const rankedInternships = await AISearchService.rankInternshipsForStudent(
+      student,
+      internships,
+      q || "",
+      hasExplicitSearch
+    );
+
+    // 5. Mapping dei risultati secondo la specifica del modello InternshipSearchCardResponse
+    const mappedInternships = rankedInternships.map((internship) => {
+      let mappedTargetLevel = internship.targetLevel || "";
+      if (!mappedTargetLevel) {
+        if (internship.target === "high_school") mappedTargetLevel = "Scuola Superiore";
+        else if (internship.target === "university") mappedTargetLevel = "Università";
+        else mappedTargetLevel = "Scuola Superiore, Università";
+      }
+
+      let mappedWorkMode = internship.workMode;
+      if (mappedWorkMode === "onsite") mappedWorkMode = "in presenza";
+      else if (mappedWorkMode === "remote") mappedWorkMode = "remoto";
+      else if (mappedWorkMode === "hybrid") mappedWorkMode = "misto";
+
+      return {
+        id: internship._id.toString(),
+        title: internship.title,
+        companyName: internship.companyId ? internship.companyId.name : "Azienda Ospitante",
+        description: internship.description,
+        targetLevel: mappedTargetLevel,
+        sector: internship.sector,
+        workMode: mappedWorkMode,
+        location: internship.location || "Sede Aziendale",
+        startDate: internship.startDate instanceof Date 
+          ? internship.startDate.toISOString().split("T")[0] 
+          : new Date(internship.startDate).toISOString().split("T")[0],
+        endDate: internship.endDate instanceof Date 
+          ? internship.endDate.toISOString().split("T")[0] 
+          : new Date(internship.endDate).toISOString().split("T")[0],
+        availableSpots: internship.availableSpots,
+        totalSpots: internship.totalSpots || internship.availableSpots,
+        keywords: internship.keywords || [],
+      };
+    });
+
+    // 6. Risposta con flag isAiRecommended coerente (true se non ci sono ricerche esplicite)
+    return res.status(200).json({
+      isAiRecommended: !hasExplicitSearch,
+      internships: mappedInternships,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message || "Errore durante la ricerca delle offerte di tirocinio",
     });
   }
 }

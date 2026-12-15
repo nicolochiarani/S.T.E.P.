@@ -38,6 +38,11 @@ const companySchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    location: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   {
     timestamps: true,
