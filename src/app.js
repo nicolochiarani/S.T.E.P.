@@ -5,6 +5,7 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import schoolDocumentRoutes from "./routes/schoolDocumentRoutes.js";
+import schoolInternshipRequestRoutes from "./routes/schoolInternshipRequestRoutes.js";
 import schoolRoutes from "./routes/schoolRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import studentAreaRoutes from "./routes/studentAreaRoutes.js";
@@ -33,6 +34,9 @@ app.get("/", (req, res) => {
 
 // Monta le routes per la gestione modulistica scuola su /api/v1/schools/me/documents (US-15)
 app.use("/api/v1/schools/me/documents", schoolDocumentRoutes);
+
+// Monta le routes per le richieste di tirocinio scuola su /api/v1/schools/me/internship-requests (US-16)
+app.use("/api/v1/schools/me/internship-requests", schoolInternshipRequestRoutes);
 
 // Monta le routes per la scuola su /api/v1/schools
 app.use("/api/v1/schools", schoolRoutes);

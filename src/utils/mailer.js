@@ -335,3 +335,75 @@ export async function sendInternshipCompletedEmail(studentEmail, schoolEmail, st
 
   return info;
 }
+
+export async function sendInternshipActivatedNotification({ studentEmail, companyEmail, studentName, internshipTitle, schoolName }) {
+  if (!studentEmail || !companyEmail || !studentName || !internshipTitle || !schoolName) {
+    throw new Error("Tutti i parametri (studentEmail, companyEmail, studentName, internshipTitle, schoolName) sono obbligatori per l'invio della notifica di attivazione");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+  const subject = `Tirocinio formalmente attivato: ${internshipTitle} - S.T.E.P.`;
+
+  const text = `Gentile Studente e Spett.le Azienda,\n\nvi informiamo che l'istituto scolastico ${schoolName} ha completato le verifiche documentali e ha formalmente confermato e attivato il tirocinio per l'offerta "${internshipTitle}" svolto dallo studente ${studentName}.\n\nIl tirocinio è ora ufficialmente in corso (stato "Attivo") sulla piattaforma S.T.E.P.\n\nCordiali saluti,\nLo staff di S.T.E.P.\n`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f766e;">Tirocinio Attivato con Successo!</h2>
+      <p>Gentile studente e Spett.le Azienda,</p>
+      <p>vi informiamo che l'istituto scolastico <strong>${schoolName}</strong> ha completato con esito positivo le verifiche documentali e ha confermato formalmente l'attivazione del tirocinio per l'offerta <strong>"${internshipTitle}"</strong> a favore dello studente <strong>${studentName}</strong>.</p>
+      <p>Il percorso è ora ufficialmente in corso (stato <strong>Attivo</strong>) e coperto dalle relative convenzioni istituzionali.</p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 30px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica generata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const info = await transport.sendMail({
+    from,
+    to: [studentEmail, companyEmail].join(", "),
+    subject,
+    text,
+    html,
+  });
+
+  return info;
+}
+
+export async function sendInternshipRejectedBySchoolNotification({ studentEmail, companyEmail, studentName, internshipTitle, schoolName, rejectionReason }) {
+  if (!studentEmail || !companyEmail || !studentName || !internshipTitle || !schoolName) {
+    throw new Error("Tutti i parametri (studentEmail, companyEmail, studentName, internshipTitle, schoolName) sono obbligatori per l'invio della notifica di rifiuto scuola");
+  }
+
+  const transport = getTransporter();
+  const from = process.env.SMTP_FROM || "S.T.E.P. <noreply@step-platform.it>";
+  const subject = `Esito richiesta tirocinio: ${internshipTitle} - S.T.E.P.`;
+
+  const reasonBlock = rejectionReason ? `\nMotivazione indicata dall'istituto:\n"${rejectionReason}"\n` : "";
+  const reasonHtml = rejectionReason
+    ? `<div style="background-color: #fff1f2; border-left: 4px solid #e11d48; padding: 12px; margin: 20px 0; border-radius: 4px;"><p style="margin: 0; font-weight: bold; color: #9f1239;">Motivazione indicata dall'istituto:</p><blockquote style="margin: 8px 0 0; font-style: italic; color: #881337;">"${rejectionReason}"</blockquote></div>`
+    : "";
+
+  const text = `Gentile Studente e Spett.le Azienda,\n\nvi informiamo che l'istituto scolastico ${schoolName} ha esaminato la richiesta di attivazione tirocinio per l'offerta "${internshipTitle}" (studente ${studentName}) e non ha potuto approvare l'attivazione della pratica.${reasonBlock}\nIl posto disponibile per l'offerta di tirocinio è stato automaticamente ripristinato.\n\nCordiali saluti,\nLo staff di S.T.E.P.\n`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #be123c;">Richiesta Tirocinio non Approvata</h2>
+      <p>Gentile studente e Spett.le Azienda,</p>
+      <p>vi informiamo che l'istituto scolastico <strong>${schoolName}</strong> ha valutato la pratica di tirocinio per l'offerta <strong>"${internshipTitle}"</strong> (studente <strong>${studentName}</strong>) e non ha potuto confermarne l'attivazione formale.</p>
+      ${reasonHtml}
+      <p>Il posto disponibile nell'offerta aziendale è stato automaticamente ripristinato nel sistema.</p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 30px 0;" />
+      <p style="font-size: 12px; color: #777;">Questa è una notifica automatica generata da S.T.E.P. Si prega di non rispondere a questa email.</p>
+    </div>
+  `;
+
+  const info = await transport.sendMail({
+    from,
+    to: [studentEmail, companyEmail].join(", "),
+    subject,
+    text,
+    html,
+  });
+
+  return info;
+}

@@ -27,6 +27,8 @@ tags:
     description: Operazioni relative alla gestione delle candidature (US-13)
   - name: SchoolDocuments
     description: Operazioni di gestione e caricamento della modulistica burocratica per utenti Scuola (US-15)
+  - name: SchoolInternshipRequests
+    description: Operazioni di consultazione, approvazione e attivazione formale dei tirocini da parte della scuola (US-16)
 
 paths:
   /auth/login:
@@ -1008,6 +1010,294 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/internship-requests:
+    get:
+      tags:
+        - SchoolInternshipRequests
+      summary: Elenco richieste di tirocinio in attesa di approvazione scolastica
+      description: |
+        Restituisce l'elenco di tutte le candidature in stato awaiting_school relative agli studenti dell'istituto scolastico autenticato, ordinate per data decrescente (US-16, AC-US16-01, MU-Fig.28).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco delle richieste di tirocinio in sospeso recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SchoolInternshipRequestSummary'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da school.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/internship-requests/{id}:
+    get:
+      tags:
+        - SchoolInternshipRequests
+      summary: Dettaglio della richiesta di tirocinio e metadati allegati
+      description: |
+        Restituisce la scheda completa della candidatura, dell'offerta, dell'azienda ospitante e i metadati dei documenti allegati dallo studente (US-16, AC-US16-02, MU-Fig.29).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco della candidatura.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+      responses:
+        '200':
+          description: Dettaglio della richiesta di tirocinio e metadati allegati recuperati con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolInternshipRequestDetail'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente non autorizzato o pratica non appartenente alla scuola.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/internship-requests/{id}/documents/{docType}:
+    get:
+      tags:
+        - SchoolInternshipRequests
+      summary: Download del documento allegato alla candidatura
+      description: |
+        Restituisce lo stream binario del documento allegato (cv, coverLetter o extraAttachments) per consentire la verifica preventiva da parte della scuola (US-16, AC-US16-02, MU-Fig.29).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco della candidatura.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        - name: docType
+          in: path
+          required: true
+          description: Tipo di documento allegato da scaricare.
+          schema:
+            type: string
+            enum: [cv, coverLetter, extraAttachments]
+          example: "cv"
+        - name: index
+          in: query
+          required: false
+          description: Indice dell'allegato se docType è extraAttachments.
+          schema:
+            type: integer
+          example: 0
+      responses:
+        '200':
+          description: Documento binario restituito con successo con header di download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Header di allegato per il download del file.
+              example: 'attachment; filename="cv_mario_rossi.pdf"'
+            Content-Type:
+              schema:
+                type: string
+              description: Tipo MIME del file.
+              example: "application/pdf"
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Tipo di documento non supportato o parametri non validi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Pratica non appartenente alla scuola o ruolo non autorizzato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura o documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/internship-requests/{id}/approve:
+    patch:
+      tags:
+        - SchoolInternshipRequests
+      summary: Conferma e attivazione formale del tirocinio
+      description: |
+        Approva formalmente la candidatura ponendola nello stato active, registra l'evento nello storico e notifica studente e azienda (US-16, AC-US16-03, MU-Fig.28, MU-Fig.29).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco della candidatura da approvare.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+      responses:
+        '200':
+          description: Tirocinio approvato e attivato formalmente con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolInternshipActionResponse'
+        '400':
+          description: Candidatura non in stato awaiting_school o ID non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Pratica non appartenente alla scuola o ruolo non autorizzato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/internship-requests/{id}/reject:
+    patch:
+      tags:
+        - SchoolInternshipRequests
+      summary: Rifiuto motivato della richiesta di tirocinio
+      description: |
+        Rifiuta la richiesta di tirocinio con motivazione obbligatoria, aggiorna lo stato in rejected, ripristina di 1 i posti disponibili nell'offerta e invia la notifica email a studente e azienda (US-16, AC-US16-04, MU-Fig.28, MU-Fig.29).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco della candidatura da rifiutare.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolInternshipRejectRequest'
+      responses:
+        '200':
+          description: Richiesta di tirocinio rifiutata con successo e posti disponibili ripristinati.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolInternshipActionResponse'
+        '400':
+          description: Motivazione mancante/vuota, candidatura non in stato awaiting_school o ID non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Pratica non appartenente alla scuola o ruolo non autorizzato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Candidatura non trovata.
           content:
             application/json:
               schema:
@@ -3288,3 +3578,293 @@ components:
         id:
           type: string
           example: "60c72b2f9b1d8b2d88f34e8b"
+
+    SchoolInternshipRequestSummary:
+      type: object
+      required:
+        - id
+        - studentId
+        - studentName
+        - studentSurname
+        - studentEmail
+        - degreeCourse
+        - targetLevel
+        - internshipId
+        - internshipTitle
+        - companyId
+        - companyName
+        - sector
+        - workMode
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        studentId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        studentName:
+          type: string
+          example: "Mario"
+        studentSurname:
+          type: string
+          example: "Rossi"
+        studentEmail:
+          type: string
+          example: "mario.rossi@itismarconi.edu"
+        degreeCourse:
+          type: string
+          example: "Informatica e Telecomunicazioni"
+        targetLevel:
+          type: string
+          example: "diploma"
+        internshipId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        internshipTitle:
+          type: string
+          example: "Sviluppatore Web Frontend"
+        companyId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        companyName:
+          type: string
+          example: "TechNova Srl"
+        companyEmail:
+          type: string
+          example: "hr@technova.it"
+        sector:
+          type: string
+          example: "Informatica"
+        workMode:
+          type: string
+          example: "hybrid"
+        startDate:
+          type: string
+          format: date-time
+          example: "2026-09-01T00:00:00.000Z"
+        endDate:
+          type: string
+          format: date-time
+          example: "2026-12-01T00:00:00.000Z"
+        status:
+          type: string
+          enum: [awaiting_school]
+          example: "awaiting_school"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+
+    SchoolInternshipRequestDetail:
+      type: object
+      required:
+        - id
+        - studentId
+        - studentName
+        - studentSurname
+        - studentEmail
+        - degreeCourse
+        - targetLevel
+        - schoolName
+        - internshipId
+        - internshipTitle
+        - activities
+        - requirements
+        - sector
+        - workMode
+        - companyId
+        - companyName
+        - status
+        - statusHistory
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e6e"
+        studentId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        studentName:
+          type: string
+          example: "Mario"
+        studentSurname:
+          type: string
+          example: "Rossi"
+        studentEmail:
+          type: string
+          example: "mario.rossi@itismarconi.edu"
+        degreeCourse:
+          type: string
+          example: "Informatica e Telecomunicazioni"
+        targetLevel:
+          type: string
+          example: "diploma"
+        profilePicture:
+          type: string
+          example: "https://example.com/avatar.jpg"
+        description:
+          type: string
+          example: "Studente appassionato di sviluppo web."
+        schoolName:
+          type: string
+          example: "ITIS Marconi"
+        internshipId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        internshipTitle:
+          type: string
+          example: "Sviluppatore Web Frontend"
+        internshipDescription:
+          type: string
+          example: "Affiancamento al team frontend."
+        activities:
+          type: string
+          example: "Sviluppo componenti UI e test."
+        requirements:
+          type: string
+          example: "Basi HTML, CSS e JS."
+        sector:
+          type: string
+          example: "Informatica"
+        workMode:
+          type: string
+          example: "hybrid"
+        startDate:
+          type: string
+          format: date-time
+          example: "2026-09-01T00:00:00.000Z"
+        endDate:
+          type: string
+          format: date-time
+          example: "2026-12-01T00:00:00.000Z"
+        companyId:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e5b"
+        companyName:
+          type: string
+          example: "TechNova Srl"
+        companyEmail:
+          type: string
+          example: "hr@technova.it"
+        status:
+          type: string
+          example: "awaiting_school"
+        rejectionReason:
+          type: string
+          example: "Mancanza di requisiti curriculari specifici."
+        cv:
+          type: object
+          properties:
+            filename:
+              type: string
+              example: "cv_mario_rossi.pdf"
+            contentType:
+              type: string
+              example: "application/pdf"
+            size:
+              type: integer
+              example: 102400
+        coverLetter:
+          type: object
+          properties:
+            filename:
+              type: string
+              example: "lettera_motivazionale.pdf"
+            contentType:
+              type: string
+              example: "application/pdf"
+            size:
+              type: integer
+              example: 51200
+        extraAttachments:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                example: 0
+              filename:
+                type: string
+                example: "certificato_inglese.pdf"
+              contentType:
+                type: string
+                example: "application/pdf"
+              size:
+                type: integer
+                example: 204800
+        statusHistory:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                example: "awaiting_school"
+              changedAt:
+                type: string
+                format: date-time
+                example: "2026-08-20T10:00:00.000Z"
+              changedBy:
+                type: string
+                example: "60c72b2f9b1d8b2d88f34e5b"
+              role:
+                type: string
+                example: "company"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-08-20T10:00:00.000Z"
+
+    SchoolInternshipRejectRequest:
+      type: object
+      required:
+        - rejectionReason
+      properties:
+        rejectionReason:
+          type: string
+          description: Motivazione obbligatoria del rifiuto della pratica da parte della scuola.
+          example: "Progetto formativo non coerente con il piano di studi dello studente."
+
+    SchoolInternshipActionResponse:
+      type: object
+      required:
+        - message
+        - application
+      properties:
+        message:
+          type: string
+          example: "Tirocinio approvato e attivato formalmente con successo"
+        application:
+          type: object
+          required:
+            - id
+            - status
+            - updatedAt
+          properties:
+            id:
+              type: string
+              example: "60c72b2f9b1d8b2d88f34e6e"
+            status:
+              type: string
+              enum: [active, rejected]
+              example: "active"
+            rejectionReason:
+              type: string
+              example: "Progetto formativo non coerente."
+            updatedAt:
+              type: string
+              format: date-time
+              example: "2026-08-20T10:00:00.000Z"

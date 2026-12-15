@@ -90,6 +90,30 @@ const routes = [
     },
   },
   {
+    path: '/school/internship-requests',
+    name: 'SchoolInternshipRequests',
+    component: () => import('../views/SchoolInternshipRequestsView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'school') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/school/internship-requests/:id',
+    name: 'SchoolInternshipDetail',
+    component: () => import('../views/SchoolInternshipDetailView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'school') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
     path: '/company/home',
     redirect: '/company/dashboard',
   },

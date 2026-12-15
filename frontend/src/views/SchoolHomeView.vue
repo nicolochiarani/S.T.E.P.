@@ -53,8 +53,8 @@
             {{ t('Aggiorna documenti', 'Update documents') }}
           </button>
           <button
-            @click="handleRequestsClick"
-            class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold py-3 px-4 rounded-full shadow-sm transition text-center border border-gray-200"
+            @click="$router.push('/school/internship-requests')"
+            class="w-full bg-[#3b9aa2] hover:bg-[#32858d] text-white text-sm font-semibold py-3 px-4 rounded-full shadow transition text-center"
           >
             {{ t('Visualizza richieste di tirocinio', 'View internship requests') }}
           </button>
@@ -79,9 +79,5 @@ const router = useRouter();
 const handleLogout = () => {
   clearLoggedUser();
   router.push('/');
-};
-
-const handleRequestsClick = () => {
-  alert(t('La funzionalità di gestione delle richieste di tirocinio sarà attiva con US-16.', 'The internship requests approval feature will be available with US-16.'));
 };
 </script>
