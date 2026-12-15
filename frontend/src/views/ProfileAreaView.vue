@@ -51,22 +51,6 @@
               </button>
             </template>
 
-            <!-- Pulsanti dedicati esclusivi per la scuola (US-15) -->
-            <template v-if="currentUser.role === 'school'">
-              <button
-                @click="$router.push('/school/documents/upload')"
-                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
-              >
-                {{ t('Carica documenti', 'Upload documents') }}
-              </button>
-              <button
-                @click="$router.push('/school/documents/manage')"
-                class="w-full py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-full shadow-sm transition text-center text-base"
-              >
-                {{ t('Aggiorna documenti', 'Update documents') }}
-              </button>
-            </template>
-
             <!-- Azioni comuni a tutti i ruoli (US-05) -->
             <button
               @click="$router.push('/profile/edit')"
