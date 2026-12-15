@@ -11,6 +11,7 @@ import ArchivedInternshipsView from '../views/ArchivedInternshipsView.vue';
 import StudentGoogleAuthView from '../views/StudentGoogleAuthView.vue';
 import StudentRegisterView from '../views/StudentRegisterView.vue';
 import StudentHomeView from '../views/StudentHomeView.vue';
+import StudentSearchView from '../views/StudentSearchView.vue';
 import AccountSettingsView from '../views/AccountSettingsView.vue';
 import ProfileAreaView from '../views/ProfileAreaView.vue';
 import EditProfileView from '../views/EditProfileView.vue';
@@ -178,6 +179,18 @@ const routes = [
     component: StudentHomeView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token) {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/student/search',
+    name: 'StudentSearch',
+    component: StudentSearchView,
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
         next('/');
       } else {
         next();
