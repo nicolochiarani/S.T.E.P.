@@ -618,12 +618,17 @@ export async function searchInternships(req, res) {
     const internships = await Internship.find(query).populate("companyId");
 
     // 4. Applichiamo il ranking tramite AISearchService
-    const rankedInternships = await AISearchService.rankInternshipsForStudent(
+    let rankedInternships = await AISearchService.rankInternshipsForStudent(
       student,
       internships,
       q || "",
       hasExplicitSearch
     );
+
+    // Se c'è una query testuale q non vuota, filtriamo via i tirocini che non contengono alcun match (textScore === 0)
+    if (q && q.trim()) {
+      rankedInternships = rankedInternships.filter(internship => internship.textScore > 0);
+    }
 
     // 5. Mapping dei risultati secondo la specifica del modello InternshipSearchCardResponse
     const mappedInternships = rankedInternships.map((internship) => {
