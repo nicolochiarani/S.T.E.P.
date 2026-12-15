@@ -472,3 +472,185 @@ export function tSchoolDoc(key) {
   if (!item) return key;
   return languageState.lang === 'en' ? item.en : item.it;
 }
+
+// Dizionario bilingue per le richieste di tirocinio scuola (US-16, MU-Fig.25, MU-Fig.28, MU-Fig.29)
+export const schoolInternshipRequestsTranslations = {
+  // Titoli e descrizioni pagine (MU-Fig.28, MU-Fig.29)
+  requestsPageTitle: {
+    it: 'Richieste di tirocinio',
+    en: 'Internship Requests',
+  },
+  requestsPageSubtitle: {
+    it: 'Esamina e attiva formalmente le richieste di tirocinio pre-accettate per i tuoi studenti.',
+    en: 'Review and formally activate pre-accepted internship requests for your students.',
+  },
+  pendingRequestsTitle: {
+    it: 'Richieste di tirocinio in sospeso',
+    en: 'Pending internship requests',
+  },
+  noPendingRequests: {
+    it: 'Nessuna richiesta di tirocinio in attesa di approvazione.',
+    en: 'No internship requests awaiting approval.',
+  },
+  selectRequestPrompt: {
+    it: "Seleziona una richiesta dall'elenco a sinistra per visualizzare i dettagli o completare l'approvazione.",
+    en: 'Select a request from the left list to view details or complete approval.',
+  },
+  actionsPanelTitle: {
+    it: 'Azioni richiesta selezionata',
+    en: 'Actions on selected request',
+  },
+  viewDetailsBtn: {
+    it: 'Visualizza dettagli',
+    en: 'View details',
+  },
+  approveBtn: {
+    it: 'Approva tirocinio',
+    en: 'Approve internship',
+  },
+  rejectBtn: {
+    it: 'Rifiuta tirocinio',
+    en: 'Reject internship',
+  },
+  approvingBtn: {
+    it: 'Approvazione in corso...',
+    en: 'Approving...',
+  },
+  rejectingBtn: {
+    it: 'Rifiuto in corso...',
+    en: 'Rejecting...',
+  },
+  approveModalTitle: {
+    it: 'Conferma attivazione tirocinio',
+    en: 'Confirm internship activation',
+  },
+  approveModalMsg: {
+    it: "Confermi l'attivazione formale del tirocinio? Lo stato della pratica passerà ad 'Attivo' e verrà inviata una notifica email a studente e azienda.",
+    en: "Confirm the formal activation of the internship? The status will change to 'Active' and notification emails will be sent to student and company.",
+  },
+  confirmApproveBtn: {
+    it: 'Sì, attiva tirocinio',
+    en: 'Yes, activate internship',
+  },
+  rejectModalTitle: {
+    it: 'Rifiuta richiesta di tirocinio',
+    en: 'Reject internship request',
+  },
+  rejectModalMsg: {
+    it: "Inserisci la motivazione formale del rifiuto. Il posto disponibile nell'offerta aziendale verrà ripristinato automaticamente.",
+    en: 'Enter the formal rejection reason. The available spot in the company offer will be restored automatically.',
+  },
+  rejectionReasonLabel: {
+    it: 'Motivazione del rifiuto *',
+    en: 'Rejection reason *',
+  },
+  rejectionReasonPlaceholder: {
+    it: 'Es. Progetto formativo non coerente con il piano di studi o carenza dei requisiti curriculari...',
+    en: 'E.g. Training project incompatible with study plan or curricular requirements not met...',
+  },
+  confirmRejectBtn: {
+    it: 'Conferma rifiuto',
+    en: 'Confirm rejection',
+  },
+  cancelBtn: {
+    it: 'Annulla',
+    en: 'Cancel',
+  },
+  approveSuccess: {
+    it: 'Tirocinio approvato e attivato formalmente con successo!',
+    en: 'Internship approved and formally activated successfully!',
+  },
+  rejectSuccess: {
+    it: 'Richiesta di tirocinio rifiutata con successo.',
+    en: 'Internship request rejected successfully.',
+  },
+  totalRequestsCount: {
+    it: 'Richieste in attesa:',
+    en: 'Pending requests:',
+  },
+
+  // Pagina Dettaglio (MU-Fig.29)
+  detailPageTitle: {
+    it: 'Dettagli tirocinio',
+    en: 'Internship Details',
+  },
+  detailPageSubtitle: {
+    it: 'Consulta la documentazione dello studente e le informazioni della pratica.',
+    en: 'Review candidate documentation and internship application details.',
+  },
+  studentInfoSection: {
+    it: 'Dati Studente',
+    en: 'Student Information',
+  },
+  companyInfoSection: {
+    it: 'Azienda Ospitante',
+    en: 'Host Company',
+  },
+  internshipInfoSection: {
+    it: 'Dettagli Offerta',
+    en: 'Internship Offer Details',
+  },
+  documentationTitle: {
+    it: 'Documentazione',
+    en: 'Documentation',
+  },
+  noDocumentsAttached: {
+    it: 'Nessun documento caricato dal candidato per questa candidatura.',
+    en: 'No documents uploaded by the applicant for this candidacy.',
+  },
+  downloadDocBtn: {
+    it: 'Scarica documento',
+    en: 'Download document',
+  },
+  downloadingDoc: {
+    it: 'Download in corso...',
+    en: 'Downloading...',
+  },
+  selectDocPrompt: {
+    it: "Seleziona un documento dall'elenco per scaricarlo.",
+    en: 'Select a document from the list to download it.',
+  },
+  cvLabel: {
+    it: 'Curriculum Vitae',
+    en: 'Curriculum Vitae',
+  },
+  coverLetterLabel: {
+    it: 'Lettera di motivazione',
+    en: 'Cover Letter',
+  },
+  extraAttachmentLabel: {
+    it: 'Allegato aggiuntivo',
+    en: 'Extra attachment',
+  },
+  statusAwaitingSchool: {
+    it: 'In attesa scuola',
+    en: 'Awaiting school',
+  },
+  statusActive: {
+    it: 'Attivo',
+    en: 'Active',
+  },
+  statusRejected: {
+    it: 'Rifiutato',
+    en: 'Rejected',
+  },
+  errorLoading: {
+    it: 'Errore durante il recupero dei dati.',
+    en: 'Error retrieving data.',
+  },
+  errorAction: {
+    it: "Si è verificato un errore durante l'operazione.",
+    en: 'An error occurred during the operation.',
+  },
+  backToRequests: {
+    it: 'Torna alle richieste',
+    en: 'Back to requests',
+  },
+};
+
+// Helper per ottenere una traduzione delle richieste di tirocinio scuola
+export function tSchoolReq(key) {
+  const item = schoolInternshipRequestsTranslations[key];
+  if (!item) return key;
+  return languageState.lang === 'en' ? item.en : item.it;
+}
