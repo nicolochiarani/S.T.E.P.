@@ -66,6 +66,30 @@ const routes = [
     },
   },
   {
+    path: '/school/documents/upload',
+    name: 'SchoolUploadDocument',
+    component: () => import('../views/SchoolUploadDocumentView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'school') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    path: '/school/documents/manage',
+    name: 'SchoolUpdateDocument',
+    component: () => import('../views/SchoolUpdateDocumentView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'school') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
     path: '/company/home',
     redirect: '/company/dashboard',
   },

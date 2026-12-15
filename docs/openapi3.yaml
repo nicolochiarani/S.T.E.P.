@@ -25,6 +25,8 @@ tags:
     description: Operazioni relative alle offerte di tirocinio (US-11)
   - name: Applications
     description: Operazioni relative alla gestione delle candidature (US-13)
+  - name: SchoolDocuments
+    description: Operazioni di gestione e caricamento della modulistica burocratica per utenti Scuola (US-15)
 
 paths:
   /auth/login:
@@ -744,6 +746,278 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Errore interno durante la generazione dell'attestato"
+
+  /schools/me/documents:
+    get:
+      tags:
+        - SchoolDocuments
+      summary: Consultazione elenco completo della modulistica della scuola
+      description: |
+        Restituisce l'elenco di tutti i documenti burocratici caricati dall'istituto scolastico autenticato, sia attivi che disattivati, ordinati per data decrescente ed escludendo il payload binario fileData (US-15, AC-US15-03, MU-Fig.27).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Elenco dei documenti caricati dalla scuola recuperato con successo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SchoolDocumentDetailResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da school.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags:
+        - SchoolDocuments
+      summary: Caricamento nuovo documento burocratico della scuola
+      description: |
+        Permette a un istituto scolastico autenticato di caricare un nuovo modello burocratico allegando il file binario e specificando titolo, eventuale descrizione e stato di attivazione per gli studenti (US-15, AC-US15-01, AC-US15-02, MU-Fig.26).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SchoolDocumentCreateRequest'
+      responses:
+        '201':
+          description: Documento caricato e registrato con successo (metadati salvati senza fileData).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolDocumentDetailResponse'
+        '400':
+          description: Titolo mancante o vuoto, file obbligatorio mancante, formato non consentito o dimensione superiore a 10 MB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da school.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/documents/{documentId}:
+    patch:
+      tags:
+        - SchoolDocuments
+      summary: Modifica metadati, stato di attivazione o sostituzione file
+      description: |
+        Aggiorna i metadati di un documento esistente della scuola (titolo, descrizione), ne modifica lo stato di visibilità agli studenti (active true/false) oppure ne sostituisce il file allegato (US-15, AC-US15-04, AC-US15-06, MU-Fig.27).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          description: Identificativo univoco del documento da modificare.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolDocumentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SchoolDocumentUpdateMultipartRequest'
+      responses:
+        '200':
+          description: Documento aggiornato con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolDocumentDetailResponse'
+        '400':
+          description: DocumentId non valido, nessun dato fornito, titolo vuoto o file sostitutivo non conforme.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruolo non autorizzato o documento appartenente a un'altra scuola (violazione isolamento multi-tenant).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - SchoolDocuments
+      summary: Eliminazione definitiva di un documento della scuola
+      description: |
+        Rimuove definitivamente un documento burocratico della scuola dal database, rendendolo non più accessibile né alla scuola né agli studenti (US-15, AC-US15-05, AC-US15-06, MU-Fig.27).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          description: Identificativo univoco del documento da eliminare.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
+      responses:
+        '200':
+          description: Documento eliminato con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolDocumentDeleteResponse'
+        '400':
+          description: DocumentId non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruolo non autorizzato o documento appartenente a un'altra scuola.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /schools/me/documents/{documentId}/download:
+    get:
+      tags:
+        - SchoolDocuments
+      summary: Download di verifica del documento della scuola
+      description: |
+        Consente al referente scolastico autenticato di scaricare il file binario originale di un documento della propria scuola per verificarne il contenuto (US-15, AC-US15-05, AC-US15-06, MU-Fig.27).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          description: Identificativo univoco del documento da scaricare.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
+      responses:
+        '200':
+          description: File binario restituito con successo con header di download.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Header di allegato per il download del file (es. `attachment; filename="convenzione-quadro-pcto.pdf"`).
+              example: 'attachment; filename="convenzione-quadro-pcto.pdf"'
+            Content-Type:
+              schema:
+                type: string
+              description: Tipo MIME del file.
+              example: "application/pdf"
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: DocumentId non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Ruolo non autorizzato o documento appartenente a un'altra scuola.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Documento non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Errore interno del server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /schools/verify-vat:
     post:
@@ -2898,3 +3172,119 @@ components:
         message:
           type: string
           example: "La tua scuola non ha ancora caricato documenti."
+
+    SchoolDocumentDetailResponse:
+      type: object
+      required:
+        - id
+        - title
+        - fileName
+        - mimeType
+        - fileSize
+        - active
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
+        title:
+          type: string
+          example: "Convenzione quadro PCTO"
+        description:
+          type: string
+          example: "Schema di convenzione standard tra scuola, studente e azienda."
+        fileName:
+          type: string
+          example: "convenzione-quadro-pcto.pdf"
+        mimeType:
+          type: string
+          example: "application/pdf"
+        fileSize:
+          type: integer
+          example: 204800
+        active:
+          type: boolean
+          description: Indica se il documento è attivo e visibile agli studenti.
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-09-01T08:30:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-09-01T08:30:00.000Z"
+
+    SchoolDocumentCreateRequest:
+      type: object
+      required:
+        - title
+        - file
+      properties:
+        title:
+          type: string
+          description: Titolo identificativo del documento.
+          example: "Convenzione quadro PCTO"
+        description:
+          type: string
+          description: Breve descrizione o istruzioni d'uso facoltative.
+          example: "Schema di convenzione standard tra scuola, studente e azienda."
+        active:
+          type: boolean
+          description: Visibilità immediata per gli studenti (default true).
+          default: true
+          example: true
+        file:
+          type: string
+          format: binary
+          description: "File del documento (max 10 MB. Formati ammessi: PDF, DOC, DOCX, ODT, JPEG, PNG)."
+
+    SchoolDocumentUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Nuovo titolo del documento (non vuoto).
+          example: "Convenzione quadro PCTO aggiornata"
+        description:
+          type: string
+          description: Nuova descrizione del documento.
+          example: "Schema di convenzione con clausole assicurative aggiornate."
+        active:
+          type: boolean
+          description: Modifica dello stato di visibilità agli studenti.
+          example: false
+
+    SchoolDocumentUpdateMultipartRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Nuovo titolo del documento (non vuoto).
+          example: "Convenzione quadro PCTO aggiornata"
+        description:
+          type: string
+          description: Nuova descrizione del documento.
+          example: "Schema di convenzione con clausole assicurative aggiornate."
+        active:
+          type: boolean
+          description: Modifica dello stato di visibilità agli studenti.
+          example: false
+        file:
+          type: string
+          format: binary
+          description: Nuovo file sostitutivo facoltativo (max 10 MB).
+
+    SchoolDocumentDeleteResponse:
+      type: object
+      required:
+        - message
+        - id
+      properties:
+        message:
+          type: string
+          example: "Documento eliminato con successo"
+        id:
+          type: string
+          example: "60c72b2f9b1d8b2d88f34e8b"
