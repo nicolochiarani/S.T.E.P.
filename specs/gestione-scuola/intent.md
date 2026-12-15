@@ -23,10 +23,10 @@ Parallelamente, quando un'azienda ospitante manifesta il proprio interesse per u
 ## Elenco User Story dell'Epica
 L'epica `gestione-scuola` fa parte dello **Sprint 5** e include le seguenti User Story:
 1. **US-15 — Gestione e caricamento della modulistica scolastica**
-   - *Collegamenti*: RF-13; UC-12; 4 Story Points; Valore: 4.
+   - *Collegamenti*: RF-13; UC-12; 4 Story Points; Valore: 4; Stato: Completata.
    - *Obiettivo*: Consentire alla scuola di caricare, consultare, aggiornare la disponibilità (attivo/inattivo) ed eliminare i file e i modelli burocratici destinati ai propri studenti.
 2. **US-16 — Conferma e attivazione formale del tirocinio da parte della scuola**
-   - *Collegamenti*: RF-14; UC-13; 4 Story Points; Valore: 5.
+   - *Collegamenti*: RF-14; UC-13; 4 Story Points; Valore: 5; Stato: Completata.
    - *Obiettivo*: Permettere alla scuola di verificare i tirocini pre-accettati dalle aziende per i propri studenti e confermarne formalmente l'avvio (stato `active`) oppure rifiutare la richiesta.
 
 ## Attori
