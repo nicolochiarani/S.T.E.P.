@@ -12,7 +12,7 @@ import StudentGoogleAuthView from '../views/StudentGoogleAuthView.vue';
 import StudentRegisterView from '../views/StudentRegisterView.vue';
 import StudentHomeView from '../views/StudentHomeView.vue';
 import StudentSearchView from '../views/StudentSearchView.vue';
-import InternshipDetailFallbackView from '../views/InternshipDetailFallbackView.vue';
+import InternshipDetailView from '../views/InternshipDetailView.vue';
 import AccountSettingsView from '../views/AccountSettingsView.vue';
 import ProfileAreaView from '../views/ProfileAreaView.vue';
 import EditProfileView from '../views/EditProfileView.vue';
@@ -275,7 +275,7 @@ const routes = [
   {
     path: '/internships/:id',
     name: 'InternshipDetail',
-    component: InternshipDetailFallbackView,
+    component: InternshipDetailView,
     beforeEnter: (to, from, next) => {
       if (!loggedUser.token) {
         next('/');
