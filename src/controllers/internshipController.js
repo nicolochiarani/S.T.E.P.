@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { Internship } from "../models/internship.js";
 import { Student } from "../models/student.js";
 import { Application } from "../models/application.js";
@@ -642,6 +643,70 @@ export async function searchInternships(req, res) {
   } catch (error) {
     return res.status(500).json({
       error: error.message || "Errore durante la ricerca delle offerte di tirocinio",
+    });
+  }
+}
+
+export async function getInternshipDetailForStudent(req, res) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Identificativo offerta non valido" });
+    }
+
+    const [internship, student] = await Promise.all([
+      Internship.findById(id).populate("companyId"),
+      Student.findById(req.user.id),
+    ]);
+
+    if (!internship) {
+      return res.status(404).json({ error: "Offerta di tirocinio non trovata" });
+    }
+
+    if (!student) {
+      return res.status(404).json({ error: "Profilo studente non trovato" });
+    }
+
+    const [interestedCount, applicationsCount, countFavorite, countApp] = await Promise.all([
+      Student.countDocuments({ favoriteInternships: id }),
+      Application.countDocuments({ internshipId: id, status: { $ne: "cancelled" } }),
+      Student.countDocuments({ _id: student._id, favoriteInternships: id }),
+      Application.countDocuments({ studentId: student._id, internshipId: id, status: { $ne: "cancelled" } }),
+    ]);
+
+    let mappedTargetLevel = "diploma";
+    if (internship.target === "university") {
+      mappedTargetLevel = student.targetLevel && student.targetLevel !== "diploma" ? student.targetLevel : "triennale";
+    } else if (internship.target === "both") {
+      mappedTargetLevel = student.targetLevel || "diploma";
+    }
+
+    return res.status(200).json({
+      id: internship._id.toString(),
+      title: internship.title,
+      companyName: internship.companyId ? internship.companyId.name : "TechNova Srl",
+      description: internship.description,
+      activities: internship.activities,
+      requirements: internship.requirements,
+      targetLevel: mappedTargetLevel,
+      sector: internship.sector,
+      workMode: internship.workMode,
+      location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Milano (MI)",
+      startDate: internship.startDate.toISOString().split("T")[0],
+      endDate: internship.endDate.toISOString().split("T")[0],
+      availableSpots: internship.availableSpots,
+      totalSpots: internship.totalSpots || (internship.availableSpots + 1),
+      keywords: internship.keywords || [],
+      status: internship.status,
+      interestedCount,
+      applicationsCount,
+      isFavorite: countFavorite > 0,
+      hasApplied: countApp > 0,
+    });
+  } catch (error) {
+    console.error("Errore in getInternshipDetailForStudent:", error);
+    return res.status(500).json({
+      error: error.message || "Errore durante il recupero dei dettagli dell'offerta",
     });
   }
 }

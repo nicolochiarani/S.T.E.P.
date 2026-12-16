@@ -17,8 +17,7 @@
      - Card principale teal a sinistra con `companyName`, `location`, `targetLevel`, `requirements`, `activities`, `description`, `sector`, `workMode`, `availableSpots`/`totalSpots`, periodo (`startDate` – `endDate`), tag keyword e badge di avviso `"Offerta archiviata"` qualora `status === "archived"`;
      - Colonna destra con card contatori trasparenti (`Utenti interessati: <interestedCount>` e `Candidature inviate: <applicationsCount>`), pulsante **Salva offerta** / **Rimuovi dai preferiti** (con aggiornamento istantaneo di `interestedCount` e toast di conferma attivazione notifiche) e pulsante **Invia candidatura** predisposto verso `/internships/:id/apply` (disabilitato se `hasApplied === true`, `availableSpots === 0` o `status === "archived"`);
    - Aggiornare `frontend/src/router/index.js` sostituendo il puntamento a `InternshipDetailFallbackView.vue` sulla rotta `/internships/:id` con `InternshipDetailView.vue` (mantenendo il controllo di ruolo `student`), e aggiungere le traduzioni ITA/ENG in `frontend/src/states/language.js`.
-5. **Aggiornamento OpenAPI 3 e Suite di Test Automatici** (`docs/openapi3.yaml`, `test/ricerca-tirocini/internship-favorites-detail.test.js`, dipende da 2, 3):
-   - Aggiornare `docs/openapi3.yaml` con `GET /api/v1/internships/{id}`, `POST /api/v1/students/me/favorites/{internshipId}` e relativi schemi;
+5. **Suite di Test Automatici** (`docs/openapi3.yaml`, `test/ricerca-tirocini/internship-favorites-detail.test.js`, dipende da 2, 3):
    - Scrivere test Jest + Supertest per: dettaglio offerta attiva e archiviata (`200`), contatori `interestedCount` e `applicationsCount` aggiornati in tempo reale su aggiunta/rimozione preferiti, idempotenza aggiunta preferiti, blocco salvataggio su offerta archiviata (`400`), errori `400`/`401`/`403`/`404` e non regressione sull'intera suite.
 
 ## Decisioni

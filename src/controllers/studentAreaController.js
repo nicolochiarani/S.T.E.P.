@@ -153,13 +153,58 @@ export async function removeFavorite(req, res) {
       { new: true }
     );
 
+    const interestedCount = await Student.countDocuments({ favoriteInternships: internshipId });
     const favorites = await buildFavoritesList(updatedStudent?.favoriteInternships || []);
     return res.status(200).json({
       message: "Offerta rimossa dai preferiti",
       favorites,
+      internshipId,
+      isFavorite: false,
+      interestedCount,
     });
   } catch (error) {
     console.error("Errore durante DELETE /students/me/favorites/:internshipId:", error);
+    return res.status(500).json({ error: "Errore interno del server" });
+  }
+}
+
+// 3b. POST /api/v1/students/me/favorites/:internshipId (US-09)
+export async function addFavorite(req, res) {
+  try {
+    const { internshipId } = req.params;
+    if (!mongoose.isValidObjectId(internshipId)) {
+      return res.status(400).json({ error: "Identificativo offerta non valido" });
+    }
+
+    const internship = await Internship.findById(internshipId);
+    if (!internship) {
+      return res.status(404).json({ error: "Offerta di tirocinio non trovata" });
+    }
+
+    if (internship.status === "archived") {
+      return res.status(400).json({ error: "Non è possibile aggiungere ai preferiti un'offerta archiviata" });
+    }
+
+    const student = await findStudentByIdSafe(req.user.id);
+    if (!student) {
+      return res.status(404).json({ error: "Studente non trovato" });
+    }
+
+    const updatedStudent = await Student.findByIdAndUpdate(
+      student._id,
+      { $addToSet: { favoriteInternships: internshipId } },
+      { new: true }
+    );
+
+    const interestedCount = await Student.countDocuments({ favoriteInternships: internshipId });
+    return res.status(200).json({
+      message: "Offerta aggiunta ai preferiti con successo",
+      internshipId,
+      isFavorite: true,
+      interestedCount,
+    });
+  } catch (error) {
+    console.error("Errore durante POST /students/me/favorites/:internshipId:", error);
     return res.status(500).json({ error: "Errore interno del server" });
   }
 }
