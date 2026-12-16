@@ -1808,6 +1808,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /internships/search:
+    get:
+      tags:
+        - Internships
+      summary: Ricerca e filtraggio avanzato, per keyword e intelligente (IA) dei tirocini (US-08)
+      description: |
+        Consente lo studente autenticato di cercare e filtrare le offerte di tirocinio attive.
+        Se non vengono applicati filtri o parole chiave espliciti, restituisce le offerte ordinate in base alla compatibilità con il profilo dello studente calcolata dall'IA (isAiRecommended = true).
+        Supporta ricerche in linguaggio naturale o per keyword sul titolo, settore, descrizione, attività, requisiti e keyword delle offerte.
+        L'endpoint è protetto da autenticazione Bearer JWT ed è riservato esclusivamente agli studenti (ruolo Student) (AC-US08-05).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Parole chiave o frase in linguaggio naturale per la ricerca (titolo, settore, descrizioni, attività, requisiti, keyword).
+          schema:
+            type: string
+        - name: targetLevel
+          in: query
+          required: false
+          description: Livello formativo target (allineato ai valori del percorso di studi degli studenti).
+          schema:
+            type: string
+            enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+        - name: sector
+          in: query
+          required: false
+          description: Settore o ambito professionale delle offerte di tirocinio.
+          schema:
+            type: string
+        - name: workMode
+          in: query
+          required: false
+          description: Modalità di svolgimento del tirocinio.
+          schema:
+            type: string
+            enum: [onsite, remote, hybrid]
+        - name: location
+          in: query
+          required: false
+          description: Luogo o sede di svolgimento del tirocinio.
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          required: false
+          description: Data di inizio minima del tirocinio (formato YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: false
+          description: Data di fine massima del tirocinio (formato YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: onlyAvailable
+          in: query
+          required: false
+          description: Se true, filtra solo le offerte che hanno ancora posti disponibili (availableSpots > 0).
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Ricerca completata con successo. Restituisce le offerte filtrate e ordinate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternshipSearchResponse'
+        '400':
+          description: Parametri di filtro non validi (es. date malformate o startDate successiva a endDate).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Utente autenticato con ruolo diverso da Student.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /internships/{id}:
     put:
       tags:
@@ -2768,6 +2859,98 @@ components:
           format: date-time
           description: Data e ora dell'ultimo aggiornamento dell'offerta.
           example: "2026-12-05T10:00:00.000Z"
+
+    InternshipSearchCardResponse:
+      type: object
+      required:
+        - id
+        - title
+        - companyName
+        - description
+        - targetLevel
+        - sector
+        - workMode
+        - location
+        - startDate
+        - endDate
+        - availableSpots
+        - totalSpots
+        - keywords
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco dell'offerta di tirocinio.
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        title:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        companyName:
+          type: string
+          description: Nome dell'azienda o ente ospitante.
+          example: "TechNova Srl"
+        description:
+          type: string
+          description: Descrizione breve o dettagliata dell'offerta.
+          example: "Cerchiamo uno studente motivato per lo sviluppo di applicazioni web."
+        targetLevel:
+          type: string
+          enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+          description: Livello target di studio / percorso richiesto.
+          example: "diploma"
+        sector:
+          type: string
+          description: Settore o ambito professionale.
+          example: "Informatica"
+        workMode:
+          type: string
+          enum: [onsite, remote, hybrid]
+          description: Modalità di svolgimento del lavoro.
+          example: "hybrid"
+        location:
+          type: string
+          description: Luogo o sede del tirocinio.
+          example: "Milano (MI)"
+        startDate:
+          type: string
+          format: date
+          description: Data di inizio del tirocinio (formato YYYY-MM-DD).
+          example: "2027-03-01"
+        endDate:
+          type: string
+          format: date
+          description: Data di fine del tirocinio (formato YYYY-MM-DD).
+          example: "2027-08-31"
+        availableSpots:
+          type: integer
+          description: Numero di posti attualmente disponibili.
+          example: 2
+        totalSpots:
+          type: integer
+          description: Numero totale di posti previsti per l'offerta.
+          example: 3
+        keywords:
+          type: array
+          items:
+            type: string
+          description: Parole chiave associate all'offerta.
+          example: ["vue", "javascript", "frontend"]
+
+    InternshipSearchResponse:
+      type: object
+      required:
+        - isAiRecommended
+        - internships
+      properties:
+        isAiRecommended:
+          type: boolean
+          description: Indica se l'elenco mostra i risultati consigliati dall'IA (true quando non sono applicati filtri o keyword espliciti).
+          example: true
+        internships:
+          type: array
+          items:
+            $ref: '#/components/schemas/InternshipSearchCardResponse'
+          description: Elenco sintetico delle offerte di tirocinio filtrate e ordinate.
 
     ApplicationSummaryResponse:
       type: object
