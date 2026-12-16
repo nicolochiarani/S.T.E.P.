@@ -3,6 +3,7 @@ import { authenticateToken, requireRole } from "../middleware/auth.js";
 import {
   getMyProfile,
   getFavorites,
+  addFavorite,
   removeFavorite,
   getApplications,
   getExperiences,
@@ -18,6 +19,7 @@ router.use(requireRole("student"));
 
 router.get("/", getMyProfile);
 router.get("/favorites", getFavorites);
+router.post("/favorites/:internshipId", addFavorite);
 router.delete("/favorites/:internshipId", removeFavorite);
 router.get("/applications", getApplications);
 router.get("/experiences", getExperiences);

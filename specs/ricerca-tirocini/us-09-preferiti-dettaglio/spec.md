@@ -1,0 +1,32 @@
+# US-09 – Aggiunta di tirocini ai preferiti, dettaglio offerta e monitoraggio dell'interesse
+
+## User story
+Come studente autenticato, voglio poter aprire la scheda di dettaglio di un'offerta di tirocinio (`MU-Fig.13`), salvare o rimuovere l'offerta dai miei preferiti e visualizzare in tempo reale il numero di utenti interessati e di candidature inviate, in modo da monitorare le opportunità di mio interesse, ricevere aggiornamenti pertinenti e valutare l'attrattività degli annunci.
+
+## Criteri di accettazione
+- AC-US09-01: Given uno studente autenticato nella scheda di dettaglio di un'offerta (`MU-Fig.13`), When clicca sul comando di salvataggio/rimozione preferiti (`POST /api/v1/students/me/favorites/:internshipId` oppure `DELETE /api/v1/students/me/favorites/:internshipId`), Then il sistema aggiunge o rimuove l'offerta nella lista `favoriteInternships` dello studente, risponde `200` aggiornando lo stato `isFavorite` e il contatore `interestedCount` in tempo reale.
+- AC-US09-02: Given uno studente che aggiunge un'offerta di tirocinio tra i propri preferiti, When il salvataggio va a buon fine, Then il sistema abilita automaticamente le notifiche via email sugli aggiornamenti o sull'archiviazione dell'offerta (sfruttando il flusso di notifica su `Student.favoriteInternships`) e mostra una conferma visiva all'utente.
+- AC-US09-03: Given uno studente che apre la scheda di dettaglio di un'offerta (`GET /api/v1/internships/:id`, `MU-Fig.13`), When la pagina viene caricata, Then il sistema mostra tutti i dettagli dell'offerta (titolo, azienda/ente ospitante, luogo, target, requisiti, attività, descrizione, settore, modalità di lavoro, numero di posti disponibili/totali, periodo di svolgimento, keyword), lo stato di preferito (`isFavorite`), lo stato di candidatura (`hasApplied`), il numero totale di utenti interessati (`interestedCount`) e il numero totale di candidature inviate (`applicationsCount`).
+- AC-US09-04: Given un'offerta salvata nei preferiti o nei risultati che risulta in stato `"archived"`, When lo studente apre la relativa scheda di dettaglio (`GET /api/v1/internships/:id`), Then il sistema restituisce comunque i dettagli con `status: "archived"`, visualizza un badge esplicito `"Offerta archiviata"` e disabilita il salvataggio nei preferiti e l'invio di nuove candidature.
+- AC-US09-05: Given un utente non autenticato oppure con ruolo diverso da `student` (es. `company`, `school`), When invoca gli endpoint di dettaglio offerta lato studente o di gestione preferiti, Then il sistema blocca l'operazione rispondendo rispettivamente `401` o `403`; Given un `id` malformato o inesistente, Then risponde `400` o `404`.
+
+## Architettura (impatto sul diagramma dei componenti)
+- Estensione del modulo offerte (`src/routes/internshipRoutes.js`, `src/controllers/internshipController.js`) con l'endpoint `GET /api/v1/internships/:id` protetto da `authenticateToken` e `requireRole("student")`, registrato **dopo** tutte le rotte statiche (`/search`, `/company`) per evitare conflitti di routing in Express.
+- Estensione del modulo area studente (`src/routes/studentAreaRoutes.js`, `src/controllers/studentAreaController.js`) con l'endpoint idempotente `POST /api/v1/students/me/favorites/:internshipId` (affiancato agli esistenti `GET /api/v1/students/me/favorites` e `DELETE /api/v1/students/me/favorites/:internshipId` di US-06) che aggiorna `Student.favoriteInternships` e restituisce il nuovo contatore `interestedCount` calcolato su MongoDB.
+- Sostituzione della vista segnaposto `InternshipDetailFallbackView.vue` con la vista completa `InternshipDetailView.vue` (`MU-Fig.13`) collegata a `/internships/:id` in `frontend/src/router/index.js`, raggiungibile da `StudentHomeView.vue` (`MU-Fig.11`), `StudentSearchView.vue` (`MU-Fig.12`) e `StudentFavoriteInternshipsView.vue` (`MU-Fig.9`), e predisposta con il pulsante **Invia candidatura** verso il flusso di candidatura rapida (`US-17`).
+
+## Classi (impatto sul diagramma delle classi)
+- Internship: companyId, title, description, activities, requirements, targetLevel, sector, workMode, location, startDate, endDate, totalSpots, availableSpots, keywords, status (modello esistente letto in sola lettura, supportando sia `status: "active"` sia `status: "archived"`).
+- Student: favoriteInternships (array di ObjectId `Internship` già definito in US-06/US-12, aggiornato tramite `$addToSet` / `$pull` e conteggiato tramite `countDocuments({ favoriteInternships: internshipId })`).
+- Application: internshipId, studentId, status (modello esistente interrogato in sola lettura per calcolare `applicationsCount` escludendo le candidature `"cancelled"` e verificare `hasApplied` per lo studente corrente).
+- Company: name / companyName (popolato per mostrare il nome dell'azienda/ente ospitante).
+- InternshipController: getInternshipDetailForStudent(req, res).
+- StudentAreaController: addFavoriteInternship(req, res) (e aggiornamento del payload di `removeFavoriteInternship` con `interestedCount`).
+
+## API endpoint
+- GET /api/v1/internships/:id: `200` con i dettagli completi dell'offerta (`id`, `title`, `companyName`, `description`, `activities`, `requirements`, `targetLevel`, `sector`, `workMode`, `location`, `startDate`, `endDate`, `availableSpots`, `totalSpots`, `keywords`, `status`, `interestedCount`, `applicationsCount`, `isFavorite`, `hasApplied`); `400` ID malformato; `401` non autenticato; `403` ruolo diverso da `student`; `404` offerta non trovata.
+- POST /api/v1/students/me/favorites/:internshipId: `200` con conferma salvataggio, attivazione notifiche e contatore aggiornato (`{ message, internshipId, isFavorite: true, interestedCount }`); `400` ID non valido o offerta archiviata; `401` non autenticato; `403` ruolo diverso da `student`; `404` offerta o studente non trovati.
+- DELETE /api/v1/students/me/favorites/:internshipId (già esistente in US-06, esteso in modo retrocompatibile): `200` con `{ message, internshipId, isFavorite: false, interestedCount, favorites }`.
+
+## Schema DB
+- Nessuna nuova collezione creata: interroga e aggiorna in modo atomico (`$addToSet` / `$pull`) le collezioni esistenti su MongoDB UE (`RNF8`): `Internships`, `Students`, `Applications` e `Companies`.

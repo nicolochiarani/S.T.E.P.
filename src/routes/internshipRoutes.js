@@ -5,6 +5,7 @@ import {
   updateInternship,
   archiveInternship,
   searchInternships,
+  getInternshipDetailForStudent,
 } from "../controllers/internshipController.js";
 import { getInternshipApplications } from "../controllers/applicationController.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
@@ -31,6 +32,13 @@ router.get(
   authenticateToken,
   requireRole("company"),
   getCompanyInternships
+);
+
+router.get(
+  "/:id",
+  authenticateToken,
+  requireRole("student"),
+  getInternshipDetailForStudent
 );
 
 router.post(

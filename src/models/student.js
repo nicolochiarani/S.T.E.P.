@@ -63,4 +63,6 @@ const studentSchema = new mongoose.Schema(
   }
 );
 
+studentSchema.index({ favoriteInternships: 1 });
+
 export const Student = mongoose.model("Student", studentSchema);
