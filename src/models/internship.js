@@ -74,6 +74,13 @@ const internshipSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    location: {
+      type: String,
+      trim: true,
+    },
+    totalSpots: {
+      type: Number,
+    },
     keywords: {
       type: [String],
       default: [],
@@ -107,6 +114,7 @@ const internshipSchema = new mongoose.Schema(
 
 // Indici per garantire tempi di risposta inferiori ai 2 secondi (RNF4)
 internshipSchema.index({ status: 1, target: 1, sector: 1, companyId: 1 });
+internshipSchema.index({ status: 1, location: 1, workMode: 1, startDate: 1, endDate: 1 });
 internshipSchema.index({ title: "text", keywords: "text" });
 internshipSchema.index({ archivedAt: 1 }, { expireAfterSeconds: 157680000 });
 

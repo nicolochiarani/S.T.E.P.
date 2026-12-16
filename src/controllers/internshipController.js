@@ -2,6 +2,7 @@ import { Internship } from "../models/internship.js";
 import { Student } from "../models/student.js";
 import { Application } from "../models/application.js";
 import { sendInternshipUpdatedEmail, sendInternshipArchivedEmail } from "../utils/mailer.js";
+import { rankInternshipsForStudent } from "../utils/aiMatcher.js";
 
 export async function createInternship(req, res) {
   try {
@@ -500,6 +501,147 @@ export async function archiveInternship(req, res) {
   } catch (error) {
     return res.status(500).json({
       error: error.message || "Errore durante l'archiviazione dell'offerta di tirocinio",
+    });
+  }
+}
+
+export async function searchInternships(req, res) {
+  try {
+    const student = await Student.findById(req.user.id);
+    if (!student) {
+      return res.status(404).json({ error: "Profilo studente non trovato" });
+    }
+
+    const {
+      q,
+      targetLevel,
+      sector,
+      workMode,
+      location,
+      startDate,
+      endDate,
+      onlyAvailable,
+    } = req.query;
+
+    // 1. Validazione coerenza date
+    let start, end;
+    if (startDate) {
+      start = new Date(startDate);
+      if (isNaN(start.getTime())) {
+        return res.status(400).json({ error: "Data di inizio non valida" });
+      }
+    }
+    if (endDate) {
+      end = new Date(endDate);
+      if (isNaN(end.getTime())) {
+        return res.status(400).json({ error: "Data di fine non valida" });
+      }
+    }
+    if (start && end && start > end) {
+      return res.status(400).json({
+        error: "La data di inizio non può essere successiva alla data di fine",
+      });
+    }
+
+    // 2. Costruzione della query di filtro in AND su Internship active
+    const query = { status: "active" };
+
+    if (targetLevel) {
+      const allowedTargetLevels = ["diploma", "triennale", "magistrale", "ciclo_unico", "altro"];
+      if (!allowedTargetLevels.includes(targetLevel)) {
+        return res.status(400).json({ error: "Livello target non valido" });
+      }
+      
+      if (targetLevel === "diploma") {
+        query.target = { $in: ["high_school", "both"] };
+      } else if (["triennale", "magistrale", "ciclo_unico"].includes(targetLevel)) {
+        query.target = { $in: ["university", "both"] };
+      }
+    }
+
+    if (sector) {
+      query.sector = { $regex: new RegExp(sector, "i") };
+    }
+
+    if (workMode) {
+      const allowedWorkModes = ["onsite", "remote", "hybrid"];
+      if (!allowedWorkModes.includes(workMode)) {
+        return res.status(400).json({ error: "Modalità di lavoro non valida" });
+      }
+      query.workMode = workMode;
+    }
+
+    if (location) {
+      query.location = { $regex: new RegExp(location, "i") };
+    }
+
+    if (onlyAvailable === "true" || onlyAvailable === true) {
+      query.availableSpots = { $gt: 0 };
+    }
+
+    if (start) {
+      query.startDate = { $gte: start };
+    }
+    if (end) {
+      query.endDate = { $lte: end };
+    }
+
+    // 3. Eseguiamo la query su DB popolando l'azienda (Company)
+    const internships = await Internship.find(query).populate("companyId");
+
+    // 4. Determina se c'è una ricerca esplicita o consiglia con IA
+    const hasExplicitSearch = !!(
+      (q && q.trim().length > 0) ||
+      targetLevel ||
+      sector ||
+      workMode ||
+      location ||
+      startDate ||
+      endDate ||
+      (onlyAvailable === "true" || onlyAvailable === true)
+    );
+
+    // 5. Applichiamo il servizio di ordinamento intelligente / IA
+    const rankedInternships = await rankInternshipsForStudent(
+      student,
+      internships,
+      q || "",
+      hasExplicitSearch
+    );
+
+    // 6. Mappiamo le offerte sul formato di risposta sintetico richiesto
+    const mappedInternships = rankedInternships.map(internship => {
+      let mappedTargetLevel = "diploma";
+      if (internship.target === "university") {
+        mappedTargetLevel = student.targetLevel && student.targetLevel !== "diploma" ? student.targetLevel : "triennale";
+      } else if (internship.target === "both") {
+        mappedTargetLevel = student.targetLevel || "diploma";
+      }
+
+      return {
+        id: internship._id.toString(),
+        title: internship.title,
+        companyName: internship.companyId ? internship.companyId.name : "TechNova Srl",
+        description: internship.description,
+        targetLevel: mappedTargetLevel,
+        sector: internship.sector,
+        workMode: internship.workMode,
+        location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Milano (MI)",
+        startDate: internship.startDate.toISOString().split("T")[0],
+        endDate: internship.endDate.toISOString().split("T")[0],
+        availableSpots: internship.availableSpots,
+        totalSpots: internship.totalSpots || (internship.availableSpots + 1),
+        keywords: internship.keywords || [],
+      };
+    });
+
+    return res.status(200).json({
+      isAiRecommended: !hasExplicitSearch,
+      internships: mappedInternships,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message || "Errore durante la ricerca delle offerte di tirocinio",
     });
   }
 }

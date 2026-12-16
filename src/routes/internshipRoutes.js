@@ -4,12 +4,20 @@ import {
   getCompanyInternships,
   updateInternship,
   archiveInternship,
+  searchInternships,
 } from "../controllers/internshipController.js";
 import { getInternshipApplications } from "../controllers/applicationController.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { parseInternshipMedia } from "../middleware/upload.js";
 
 const router = Router();
+
+router.get(
+  "/search",
+  authenticateToken,
+  requireRole("student"),
+  searchInternships
+);
 
 router.get(
   "/:internshipId/applications",
