@@ -523,6 +523,55 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /students/me/favorites/{internshipId}:
+    post:
+      tags:
+        - StudentArea
+      summary: Aggiunta di un'offerta ai preferiti (US-09)
+      description: |
+        Aggiunge un'offerta di tirocinio attiva all'elenco dei preferiti dello studente autenticato (con attivazione automatica delle notifiche email sugli aggiornamenti).
+        Se l'offerta è già nei preferiti, l'azione è idempotente e restituisce comunque successo.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: internshipId
+          in: path
+          required: true
+          description: Identificativo univoco dell'offerta di tirocinio da salvare tra i preferiti.
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+      responses:
+        '200':
+          description: Offerta di tirocinio aggiunta ai preferiti con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteToggleResponse'
+        '400':
+          description: ID non valido o offerta di tirocinio archiviata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Accesso negato (ruolo diverso da student).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta o studente non trovati.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
     delete:
       tags:
         - StudentArea
@@ -1900,6 +1949,55 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /internships/{id}:
+    get:
+      tags:
+        - Internships
+      summary: Dettaglio completo di un'offerta di tirocinio per lo studente (US-09)
+      description: |
+        Consente allo studente autenticato di aprire la scheda di dettaglio di un'offerta di tirocinio attiva o archiviata,
+        mostrando i dati completi dell'annuncio, lo stato di preferito, lo stato di candidatura e i contatori aggiornati di utenti interessati e candidature.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco dell'offerta di tirocinio (ObjectId).
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+      responses:
+        '200':
+          description: Dati di dettaglio dell'offerta di tirocinio recuperati con successo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternshipStudentDetailResponse'
+        '400':
+          description: ID non valido o malformato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Accesso negato (ruolo diverso da student).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta di tirocinio non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
     put:
       tags:
         - Internships
@@ -3455,6 +3553,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FavoriteInternshipSummary'
+        internshipId:
+          type: string
+          description: Identificativo univoco dell'offerta di tirocinio rimossa (ObjectId).
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        isFavorite:
+          type: boolean
+          description: Nuovo stato di preferito per l'offerta di tirocinio (sempre false per la rimozione).
+          example: false
+        interestedCount:
+          type: integer
+          description: Numero aggiornato in tempo reale di utenti interessati all'offerta.
+          example: 5
 
     StudentApplicationSummary:
       type: object
@@ -4051,3 +4161,140 @@ components:
               type: string
               format: date-time
               example: "2026-08-20T10:00:00.000Z"
+
+    InternshipStudentDetailResponse:
+      type: object
+      required:
+        - id
+        - title
+        - companyName
+        - description
+        - activities
+        - requirements
+        - targetLevel
+        - sector
+        - workMode
+        - location
+        - startDate
+        - endDate
+        - availableSpots
+        - totalSpots
+        - keywords
+        - status
+        - interestedCount
+        - applicationsCount
+        - isFavorite
+        - hasApplied
+      properties:
+        id:
+          type: string
+          description: Identificativo univoco dell'offerta di tirocinio (ObjectId).
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        title:
+          type: string
+          description: Titolo dell'offerta di tirocinio.
+          example: "Sviluppatore Web Junior"
+        companyName:
+          type: string
+          description: Nome dell'azienda o ente ospitante.
+          example: "TechNova Srl"
+        description:
+          type: string
+          description: Descrizione dettagliata dell'offerta.
+          example: "Cerchiamo uno studente motivato per lo sviluppo di applicazioni web."
+        activities:
+          type: string
+          description: Attività previste durante il tirocinio.
+          example: "Sviluppo di componenti Vue 3 e integrazione con API REST."
+        requirements:
+          type: string
+          description: Requisiti richiesti al candidato.
+          example: "Conoscenza base di HTML, CSS e JavaScript."
+        targetLevel:
+          type: string
+          enum: [diploma, triennale, magistrale, ciclo_unico, altro]
+          description: Livello formativo target richiesto.
+          example: "diploma"
+        sector:
+          type: string
+          description: Settore o ambito professionale.
+          example: "Informatica"
+        workMode:
+          type: string
+          enum: [onsite, remote, hybrid]
+          description: Modalità di svolgimento del tirocinio.
+          example: "hybrid"
+        location:
+          type: string
+          description: Luogo o sede di svolgimento del tirocinio.
+          example: "Milano (MI)"
+        startDate:
+          type: string
+          format: date
+          description: Data di inizio del tirocinio (formato YYYY-MM-DD).
+          example: "2027-03-01"
+        endDate:
+          type: string
+          format: date
+          description: Data di fine del tirocinio (formato YYYY-MM-DD).
+          example: "2027-08-31"
+        availableSpots:
+          type: integer
+          description: Numero di posti attualmente disponibili.
+          example: 2
+        totalSpots:
+          type: integer
+          description: Numero totale di posti previsti per l'offerta.
+          example: 3
+        keywords:
+          type: array
+          items:
+            type: string
+          description: Parole chiave associate all'offerta.
+          example: ["vue", "javascript", "frontend"]
+        status:
+          type: string
+          enum: [active, archived]
+          description: Stato dell'offerta di tirocinio.
+          example: "active"
+        interestedCount:
+          type: integer
+          description: Numero totale di utenti interessati che hanno salvato l'offerta nei preferiti.
+          example: 5
+        applicationsCount:
+          type: integer
+          description: Numero totale di candidature inviate dallo studente e non annullate.
+          example: 2
+        isFavorite:
+          type: boolean
+          description: Indica se l'offerta è tra i preferiti dello studente corrente.
+          example: true
+        hasApplied:
+          type: boolean
+          description: Indica se lo studente corrente si è già candidato all'offerta con una candidatura attiva.
+          example: false
+
+    FavoriteToggleResponse:
+      type: object
+      required:
+        - message
+        - internshipId
+        - isFavorite
+        - interestedCount
+      properties:
+        message:
+          type: string
+          description: Messaggio di conferma dell'azione svolta.
+          example: "Offerta salvata nei preferiti con successo"
+        internshipId:
+          type: string
+          description: Identificativo univoco dell'offerta di tirocinio (ObjectId).
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        isFavorite:
+          type: boolean
+          description: Nuovo stato di preferito per l'offerta di tirocinio (sempre true per l'aggiunta).
+          example: true
+        interestedCount:
+          type: integer
+          description: Numero aggiornato in tempo reale di utenti interessati all'offerta.
+          example: 6
