@@ -227,6 +227,36 @@ Questo modulo arricchisce l'area personale riservata allo studente (MU-Fig.7) e 
 
 ---
 
+## US-10 — Download della modulistica burocratica scolastica
+
+- **Collegamenti:** RF-09; UC-08; epica `candidatura-tirocini` (Sprint 3)
+- **Specifiche:** `specs/candidatura-tirocini/us-10-download-modulistica/spec.md`, `specs/candidatura-tirocini/us-10-download-modulistica/plan.md`, `specs/candidatura-tirocini/intent.md`
+- **Story Points:** 2
+- **Valore:** 4
+- **Stato:** Completata (Implementata e verificata end-to-end)
+
+**User Story:**
+Come utente studente, voglio poter scaricare singolarmente o in un unico archivio compresso (.zip) la modulistica burocratica messa a disposizione dalla mia scuola, in modo da disporre di tutti i documenti ufficiali necessari per attivare e regolarizzare il tirocinio.
+
+**Descrizione / Valore di business:**
+Questo modulo costituisce il ponte digitale lato studente verso la modulistica ufficiale caricata dal proprio istituto scolastico o universitario (US-15, SchoolDocuments). Lo studente può accedere alla vista dedicata (MU-Fig.15) dalla propria area riservata (MU-Fig.7), consultando l'elenco dei soli documenti attivi e scaricando i file originali (.pdf, .doc, .docx, .odt, immagini) singolarmente oppure raggruppati in un unico archivio compresso .zip generato dinamicamente in memoria (UC-08 Estensione 1). Il sistema garantisce il rigoroso isolamento multi-tenant (accesso limitato ai soli documenti della scuola di appartenenza dello studente), la protezione dei documenti disattivati e la gestione chiara degli stati vuoti.
+
+### Criteri di Accettazione
+- **AC-US10-01 (Consultazione elenco moduli attivi della propria scuola):** Given uno studente autenticato nella sezione della modulistica (`GET /api/v1/students/me/school-documents`), When interroga l'elenco, Then il sistema restituisce 200 OK con i metadati dei soli documenti con `active: true` caricati dalla propria scuola (privi del buffer binario `fileData`) e abilita i controlli di download singolo e cumulativo; se la scuola non ha documenti attivi, restituisce 200 OK con `documents: []` e messaggio informativo dedicato (`UC-08` eccezione 1) disabilitando i controlli di download.
+- **AC-US10-02 (Download singolo file originale):** Given uno studente autenticato, When richiede il download di un documento attivo della propria scuola (`GET /api/v1/students/me/school-documents/:docId/download`), Then il sistema estrae il file originale da `SchoolDocument`, imposta gli header `Content-Type: <mimeType>` e `Content-Disposition: attachment; filename="<fileName>"`, risponde 200 OK e trasmette il payload binario originale integro.
+- **AC-US10-03 (Download massivo archivio compresso .zip):** Given uno studente autenticato il cui istituto ha caricato almeno un documento attivo, When richiede il download di tutta la modulistica (`GET /api/v1/students/me/school-documents/download-all`), Then il sistema genera dinamicamente in memoria tramite `jszip` un archivio compresso `.zip` contenente tutti i documenti attivi con deduplicazione dei nomi file duplicati, imposta `Content-Type: application/zip` e `Content-Disposition: attachment; filename="modulistica-<domain>.zip"`, e risponde 200 OK trasmettendo l'archivio (`UC-08` Estensione 1); se la scuola non ha documenti attivi, risponde 404 Not Found.
+- **AC-US10-04 (Isolamento multi-tenant, sicurezza RBAC e gestione errori):** Given una richiesta priva di token o con token non valido, Then il sistema risponde 401 Unauthorized; Given un token con ruolo diverso da `student` (es. `school`, `company`), Then risponde 403 Forbidden; Given un tentativo di download per un documento appartenente a un'altra scuola (`document.schoolId !== student.schoolId`), Then risponde 403 Forbidden; Given un identificativo `:docId` non valido, inesistente o associato a un documento disattivato (`active: false`), Then risponde 404 Not Found (`UC-08` eccezione 2).
+- **AC-US10-05 (Interfaccia utente responsive e bilingue — MU-Fig.15):** La vista `SchoolDocumentsView.vue` (`MU-Fig.15`), raggiungibile dall'area riservata (`MU-Fig.7`), abilita il pulsante di download su ciascun modulo attivo (rimuovendo il contrassegno provvisorio US-10) e inserisce nell'header il pulsante primario *"Scarica tutto (.zip)"*, gestendo lo stato di caricamento con spinner, il download asincrono via `Blob` e `URL.createObjectURL`, messaggi informativi e conformità a `RNF2` (responsività) e `RNF3` (bilinguismo ITA/ENG).
+
+### Task Tecnici Implementati
+- **[BE-01] Controller e Routing (`src/controllers/studentAreaController.js`, `src/routes/studentAreaRoutes.js`):** Implementazione degli endpoint protetti da `authenticateToken` e `requireRole("student")`: `downloadSingleSchoolDocument` (download singolo con isolamento `schoolId` e filtro `active: true`) e `downloadAllSchoolDocuments` (generazione in memoria dell'archivio `.zip` con `jszip ^3.10.2` già presente in `package.json`, deduplicazione automatica dei nomi file e blocco `404` se vuoto), montando tassativamente la rotta statica `/school-documents/download-all` prima di `/:docId/download` per prevenire collisioni Express, senza modifiche agli schemi DB.
+- **[DOC-01] Contratto API OpenAPI 3 (`docs/openapi3.yaml`):** Documentazione completa sotto il tag `StudentArea` dei due nuovi percorsi REST `GET /students/me/school-documents/{docId}/download` e `GET /students/me/school-documents/download-all` (con aggiornamento descrittivo del tag e dell'endpoint di lista, 41 percorsi totali validati con `js-yaml`).
+- **[FE-01] Internazionalizzazione ITA/ENG (`frontend/src/states/language.js`):** Aggiornamento del dizionario `studentAreaTranslations` con rimozione dei testi provvisori US-10 e introduzione delle chiavi bilingue per download singolo, download `.zip`, stati di caricamento/spinner, conferme ed errori operativi (`RNF3`).
+- **[FE-02] Vista Download Modulistica (`frontend/src/views/SchoolDocumentsView.vue`, `frontend/dist/`):** Allineamento visivo e funzionale a `MU-Fig.15` (palette teal `#3b9aa2`), abilitazione download singolo (`handleDownloadSingle`) con aggiornamento automatico della lista su `404`, aggiunta del pulsante pill primario per il download massivo `.zip` (`handleDownloadAllZip`) via `Blob` e `URL.createObjectURL`, banner di successo/errore, stato vuoto informativo (`UC-08` eccezione 1) e build Vite `npm run build` completata in 992ms con 0 errori su 59 moduli.
+- **[QA-01] Suite di Test Automatici (`test/candidatura-tirocini/schoolDocumentsDownload.test.js`):** Suite di test d'integrazione e autorizzazione con Jest + Supertest e `MongoMemoryServer` (11 test `[INT]`) a copertura completa di `AC-US10-01` .. `AC-US10-04`, inclusa verifica magic bytes ZIP (`PK\x03\x04`), decompressione asincrona con `JSZip.loadAsync` e verifica integrità file interni, isolamento multi-tenant (`403`), blocco documenti disattivati (`404`) e non regressione sui 190 test totali del repository (20/20 suite verdi).
+
+---
+
 ## US-11 — Creazione e pubblicazione delle offerte di tirocinio
 
 - **Collegamenti:** RF-10; UC-09; EP-04: Gestione del Ciclo di Vita delle Offerte di Tirocinio

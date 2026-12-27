@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import path from "path";
+import JSZip from "jszip";
 import { Student } from "../models/student.js";
 import { School } from "../models/school.js";
 import { Internship } from "../models/internship.js";
@@ -425,5 +427,127 @@ export async function downloadCertificate(req, res) {
   } catch (error) {
     console.error("Errore durante GET /students/me/certificate:", error);
     return res.status(500).json({ error: "Errore interno durante la generazione dell'attestato" });
+  }
+}
+
+// 8. GET /api/v1/students/me/school-documents/:docId/download (US-10, AC-US10-02, AC-US10-04)
+export async function downloadSingleSchoolDocument(req, res) {
+  try {
+    const { docId } = req.params;
+
+    if (!mongoose.isValidObjectId(docId)) {
+      return res.status(404).json({ error: "Documento non trovato" });
+    }
+
+    const student = await findStudentByIdSafe(req.user?.id);
+    if (!student) {
+      return res.status(404).json({ error: "Studente non trovato" });
+    }
+
+    if (!student.schoolId) {
+      return res.status(404).json({ error: "Scuola associata non trovata" });
+    }
+
+    const doc = await SchoolDocument.findById(docId);
+    if (!doc) {
+      return res.status(404).json({ error: "Documento non trovato" });
+    }
+
+    // Verifica isolamento multi-tenant: il documento deve appartenere alla scuola dello studente
+    if (doc.schoolId.toString() !== student.schoolId.toString()) {
+      return res.status(403).json({ error: "Accesso non autorizzato al documento della scuola" });
+    }
+
+    // Il documento deve essere attivo (active === true) e possedere il payload binario
+    if (!doc.active || !doc.fileData || doc.fileData.length === 0) {
+      return res.status(404).json({ error: "Documento non trovato" });
+    }
+
+    const safeFileName = (doc.fileName || "documento").replace(/["\r\n]/g, "");
+    res.setHeader("Content-Type", doc.mimeType || "application/octet-stream");
+    res.setHeader("Content-Disposition", `attachment; filename="${safeFileName}"`);
+    res.setHeader("Content-Length", doc.fileData.length);
+
+    return res.status(200).send(doc.fileData);
+  } catch (error) {
+    console.error("Errore durante GET /students/me/school-documents/:docId/download:", error);
+    return res.status(500).json({ error: "Errore interno del server" });
+  }
+}
+
+// 9. GET /api/v1/students/me/school-documents/download-all (US-10, AC-US10-03, AC-US10-04)
+export async function downloadAllSchoolDocuments(req, res) {
+  try {
+    const student = await findStudentByIdSafe(req.user?.id);
+    if (!student) {
+      return res.status(404).json({ error: "Studente non trovato" });
+    }
+
+    if (!student.schoolId) {
+      return res.status(404).json({ error: "Scuola associata non trovata" });
+    }
+
+    const school = await School.findById(student.schoolId);
+    if (!school) {
+      return res.status(404).json({ error: "Scuola associata non trovata" });
+    }
+
+    const docs = await SchoolDocument.find({
+      schoolId: school._id,
+      active: true,
+    });
+
+    const validDocs = docs.filter((d) => d.fileData && d.fileData.length > 0);
+
+    if (!validDocs || validDocs.length === 0) {
+      return res.status(404).json({
+        error: "Nessun documento attivo disponibile per il download",
+      });
+    }
+
+    const zip = new JSZip();
+    const usedNames = new Set();
+
+    for (const doc of validDocs) {
+      let name = (doc.fileName || "documento.pdf").replace(/["\r\n/\\]/g, "");
+      if (usedNames.has(name)) {
+        const ext = path.extname(name);
+        const base = path.basename(name, ext);
+        let counter = 1;
+        let candidate = `${base}_${counter}${ext}`;
+        while (usedNames.has(candidate)) {
+          counter++;
+          candidate = `${base}_${counter}${ext}`;
+        }
+        name = candidate;
+      }
+      usedNames.add(name);
+      zip.file(name, doc.fileData);
+    }
+
+    const zipBuffer = await zip.generateAsync({
+      type: "nodebuffer",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
+
+    const sanitizeDomain = (str) =>
+      (str || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9.-]/g, "-")
+        .replace(/-+/g, "-");
+
+    const safeDomain = sanitizeDomain(school.domain) || "scuola";
+    const zipFileName = `modulistica-${safeDomain}.zip`;
+
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", `attachment; filename="${zipFileName}"`);
+    res.setHeader("Content-Length", zipBuffer.length);
+
+    return res.status(200).send(zipBuffer);
+  } catch (error) {
+    console.error("Errore durante GET /students/me/school-documents/download-all:", error);
+    return res.status(500).json({ error: "Errore interno del server" });
   }
 }
