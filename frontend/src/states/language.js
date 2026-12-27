@@ -206,14 +206,18 @@ export const studentAreaTranslations = {
     en: 'Error downloading the certificate.',
   },
 
-  // Modulistica scolastica (MU-Fig.15, AC-US06-03)
+  // Modulistica scolastica (MU-Fig.15, AC-US06-03, US-10, RF-09, UC-08)
   documentsTitle: {
     it: 'Modulistica Scolastica',
     en: 'School Documents',
   },
+  documentsSubtitleMockup: {
+    it: 'Profilo Scuola/Università',
+    en: 'School/University Profile',
+  },
   documentsEmpty: {
-    it: 'La tua scuola non ha ancora caricato documenti.',
-    en: 'Your school has not uploaded any documents yet.',
+    it: 'La tua scuola non ha ancora caricato documenti attivi.',
+    en: 'Your school has not uploaded active documents yet.',
   },
   documentsNotice: {
     it: 'I documenti e moduli burocratici attivi messi a disposizione dal tuo istituto scolastico.',
@@ -223,9 +227,41 @@ export const studentAreaTranslations = {
     it: 'Dimensione:',
     en: 'File size:',
   },
-  downloadUnavailable: {
-    it: 'Download abilitato con US-10',
-    en: 'Download available with US-10',
+  downloadModule: {
+    it: 'Scarica modulo',
+    en: 'Download form',
+  },
+  downloadingModule: {
+    it: 'Download in corso...',
+    en: 'Downloading...',
+  },
+  downloadAllZip: {
+    it: 'Scarica tutti i moduli in un file .zip',
+    en: 'Download all forms in a .zip file',
+  },
+  downloadingZip: {
+    it: 'Creazione archivio in corso...',
+    en: 'Generating archive...',
+  },
+  singleDocDownloadSuccess: {
+    it: 'Documento scaricato con successo.',
+    en: 'Document downloaded successfully.',
+  },
+  zipDownloadSuccess: {
+    it: 'Archivio zip scaricato con successo.',
+    en: 'Zip archive downloaded successfully.',
+  },
+  docUnavailableError: {
+    it: 'Documento non più disponibile o disattivato dalla scuola.',
+    en: 'Document no longer available or disabled by the school.',
+  },
+  noActiveDocsForZip: {
+    it: 'Nessun documento attivo disponibile per il download massivo.',
+    en: 'No active documents available for bulk download.',
+  },
+  downloadErrorGeneric: {
+    it: 'Errore durante il download del file.',
+    en: 'Error downloading the file.',
   },
 };
 
