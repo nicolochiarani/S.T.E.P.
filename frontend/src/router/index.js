@@ -285,6 +285,18 @@ const routes = [
     },
   },
   {
+    path: '/internships/:id/apply',
+    name: 'internship-apply',
+    component: () => import('../views/InternshipApplyView.vue'),
+    beforeEnter: (to, from, next) => {
+      if (!loggedUser.token || loggedUser.role !== 'student') {
+        next('/');
+      } else {
+        next();
+      }
+    },
+  },
+  {
     path: '/account/settings',
     redirect: '/profile',
   },
