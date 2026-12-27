@@ -2090,6 +2090,7 @@ paths:
       description: |
         Consente allo studente autenticato di aprire la scheda di dettaglio di un'offerta di tirocinio attiva o archiviata,
         mostrando i dati completi dell'annuncio, lo stato di preferito, lo stato di candidatura e i contatori aggiornati di utenti interessati e candidature.
+        Predispone inoltre il flusso verso l'invio della candidatura rapida (US-17, POST /internships/{id}/apply).
       security:
         - bearerAuth: []
       parameters:
@@ -2287,6 +2288,82 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Offerta di tirocinio non trovata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internships/{id}/apply:
+    post:
+      tags:
+        - Internships
+      summary: Invio della candidatura rapida per un'offerta di tirocinio (US-17)
+      description: |
+        Consente a uno studente autenticato di inviare la propria candidatura rapida per un'offerta di tirocinio attiva, allegando facoltativamente il curriculum vitae (cv), la lettera di motivazione (coverLetter) e fino a 3 allegati integrativi (extraAttachments) come certificazioni o attestati (US-17, AC-US17-01, AC-US17-02, MU-Fig.14).
+        La candidatura viene creata nello stato iniziale "pending", associa automaticamente la scuola di appartenenza dello studente e incrementa in tempo reale il contatore di concorrenza applicationsCount (AC-US17-03, AC-US17-04, CH-S.T.E.P. 04).
+        Eventuali tentativi di candidatura duplicata vengono respinti con errore 409 Conflict (AC-US17-05, UC-07 Eccezione 1).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo univoco dell'offerta di tirocinio (ObjectId).
+          schema:
+            type: string
+          example: "60c72b2f9b1d8b2d88f34e5d"
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApplicationCreateRequest'
+          application/json:
+            schema:
+              type: object
+              description: Candidatura rapida senza allegati documentali.
+              example: {}
+      responses:
+        '201':
+          description: Candidatura inviata con successo (buffer binari salvati su DB ed esclusi dalla risposta JSON).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationCreateResponse'
+        '400':
+          description: ID offerta non valido, offerta archiviata o non attiva, posti esauriti, file superiore a 5 MB o formato non consentito.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token JWT mancante o non valido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Accesso negato (ruolo utente diverso da student).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Offerta di tirocinio o profilo studente non trovato.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Candidatura già inviata dallo studente per questa offerta e non annullata (UC-07 Eccezione 1, AC-US17-05).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Hai già inviato una candidatura per questa offerta di tirocinio"
+        '500':
+          description: Errore interno del server.
           content:
             application/json:
               schema:
@@ -4432,3 +4509,124 @@ components:
           type: integer
           description: Numero aggiornato in tempo reale di utenti interessati all'offerta.
           example: 6
+
+    ApplicationAttachmentMeta:
+      type: object
+      description: Metadati sintetici di un documento allegato alla candidatura (senza payload binario).
+      properties:
+        filename:
+          type: string
+          description: Nome originale del file.
+          example: "curriculum_vitae.pdf"
+        contentType:
+          type: string
+          description: Tipo MIME del file.
+          example: "application/pdf"
+        size:
+          type: integer
+          description: Dimensione del file in byte.
+          example: 102400
+
+    ApplicationExtraAttachmentMeta:
+      type: object
+      description: Metadati sintetici di un allegato integrativo della candidatura (senza payload binario).
+      required:
+        - index
+        - filename
+        - contentType
+        - size
+      properties:
+        index:
+          type: integer
+          description: Indice dell'allegato nell'array degli allegati extra.
+          example: 0
+        filename:
+          type: string
+          description: Nome originale del file.
+          example: "certificato_inglese.pdf"
+        contentType:
+          type: string
+          description: Tipo MIME del file.
+          example: "application/pdf"
+        size:
+          type: integer
+          description: Dimensione del file in byte.
+          example: 204800
+
+    ApplicationCreateRequest:
+      type: object
+      description: Payload multipart/form-data per l'invio della candidatura rapida con allegati facoltativi.
+      properties:
+        cv:
+          type: string
+          format: binary
+          description: "Curriculum Vitae del candidato (max 1 file, max 5 MB, formati: PDF, DOC, DOCX)."
+        coverLetter:
+          type: string
+          format: binary
+          description: "Lettera di motivazione facoltativa (max 1 file, max 5 MB, formati: PDF, DOC, DOCX)."
+        extraAttachments:
+          type: array
+          description: "Allegati integrativi facoltativi come certificazioni o attestati (max 3 file, max 5 MB ciascuno, formati: PDF, DOC, DOCX, JPEG, PNG)."
+          items:
+            type: string
+            format: binary
+
+    ApplicationCreateResponse:
+      type: object
+      required:
+        - message
+        - id
+        - studentId
+        - internshipId
+        - status
+        - hasApplied
+        - applicationsCount
+        - createdAt
+      properties:
+        message:
+          type: string
+          example: "Candidatura inviata con successo"
+        id:
+          type: string
+          description: Identificativo univoco della candidatura creata.
+          example: "60c72b2f9b1d8b2d88f34e9a"
+        studentId:
+          type: string
+          description: Identificativo dello studente candidato.
+          example: "60c72b2f9b1d8b2d88f34e5c"
+        internshipId:
+          type: string
+          description: Identificativo dell'offerta di tirocinio.
+          example: "60c72b2f9b1d8b2d88f34e5d"
+        schoolId:
+          type: string
+          description: Identificativo della scuola associata dello studente.
+          example: "60c72b2f9b1d8b2d88f34e5a"
+        status:
+          type: string
+          enum: [pending]
+          description: Stato iniziale della candidatura.
+          example: "pending"
+        hasApplied:
+          type: boolean
+          description: Flag che indica che lo studente risulta ora candidato all'offerta.
+          example: true
+        applicationsCount:
+          type: integer
+          description: Numero totale aggiornato di candidature inviate per l'offerta (livello di concorrenza).
+          example: 3
+        cv:
+          $ref: '#/components/schemas/ApplicationAttachmentMeta'
+        coverLetter:
+          $ref: '#/components/schemas/ApplicationAttachmentMeta'
+        extraAttachments:
+          type: array
+          description: Metadati degli allegati extra caricati (senza buffer binari).
+          items:
+            $ref: '#/components/schemas/ApplicationExtraAttachmentMeta'
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e ora di creazione della candidatura.
+          example: "2026-12-27T10:00:00.000Z"
