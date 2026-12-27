@@ -9,11 +9,13 @@ import {
   getExperiences,
   getSchoolDocuments,
   downloadCertificate,
+  downloadSingleSchoolDocument,
+  downloadAllSchoolDocuments,
 } from "../controllers/studentAreaController.js";
 
 const router = Router();
 
-// Tutte le rotte dell'area personale studente richiedono autenticazione e ruolo Student (US-06, US-07)
+// Tutte le rotte dell'area personale studente richiedono autenticazione e ruolo Student (US-06, US-07, US-10)
 router.use(authenticateToken);
 router.use(requireRole("student"));
 
@@ -25,5 +27,7 @@ router.get("/applications", getApplications);
 router.get("/experiences", getExperiences);
 router.get("/certificate", downloadCertificate);
 router.get("/school-documents", getSchoolDocuments);
+router.get("/school-documents/download-all", downloadAllSchoolDocuments);
+router.get("/school-documents/:docId/download", downloadSingleSchoolDocument);
 
 export default router;
