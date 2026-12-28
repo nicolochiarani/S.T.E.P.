@@ -108,7 +108,7 @@
                 {{ tApply('candidateRecapTitle') }}
               </span>
               <h4 class="text-sm font-bold text-gray-900">
-                {{ loggedUser.name || 'Mario' }} {{ loggedUser.surname || 'Rossi' }}
+                {{ loggedUser.school?.name || loggedUser.user?.name || loggedUser.name || '' }} {{ loggedUser.school?.surname || loggedUser.user?.surname || loggedUser.surname || '' }}
               </h4>
               <p class="text-gray-600">{{ loggedUser.email || loggedUser.user?.email || '—' }}</p>
               <p v-if="loggedUser.degreeCourse" class="text-gray-600">
