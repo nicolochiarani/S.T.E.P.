@@ -61,6 +61,17 @@
               />
             </div>
 
+            <!-- Sede / Luogo -->
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">{{ t('Sede / Luogo', 'Location') }}</label>
+              <input
+                type="text"
+                v-model="form.location"
+                placeholder="es. Trento (TN)"
+                class="w-full px-4 py-2 bg-white text-gray-900 border rounded-xl focus:ring-2 focus:outline-none text-sm placeholder-gray-400 border-gray-200"
+              />
+            </div>
+
             <!-- Descrizione -->
             <div>
               <label class="block text-xs font-bold uppercase mb-1">{{ t('Descrizione *', 'Description *') }}</label>
@@ -338,6 +349,7 @@ const form = ref({
   title: '',
   description: '',
   sector: '',
+  location: '',
   workMode: 'onsite',
   startDate: '',
   endDate: '',
@@ -452,6 +464,7 @@ onMounted(async () => {
       form.value.title = item.title;
       form.value.description = item.description;
       form.value.sector = item.sector;
+      form.value.location = item.location || '';
       form.value.workMode = item.workMode;
       form.value.startDate = item.startDate;
       form.value.endDate = item.endDate;
@@ -519,6 +532,7 @@ const handleSubmit = async () => {
     formData.append('title', form.value.title.trim());
     formData.append('description', form.value.description.trim());
     formData.append('sector', form.value.sector.trim());
+    formData.append('location', form.value.location ? form.value.location.trim() : '');
     formData.append('workMode', form.value.workMode);
     formData.append('startDate', form.value.startDate);
     formData.append('endDate', form.value.endDate);

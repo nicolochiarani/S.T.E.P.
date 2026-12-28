@@ -19,6 +19,7 @@ export async function createInternship(req, res) {
       target,
       workMode,
       sector,
+      location,
       keywords,
     } = req.body;
 
@@ -139,6 +140,7 @@ export async function createInternship(req, res) {
       target,
       workMode,
       sector: sector.trim(),
+      location: location !== undefined && location !== null ? location.trim() : "",
       keywords: normalizedKeywords,
       coverImage,
       attachments,
@@ -161,6 +163,7 @@ export async function createInternship(req, res) {
       target: internship.target,
       workMode: internship.workMode,
       sector: internship.sector,
+    location: internship.location || "",
       keywords: internship.keywords,
       coverImage: internship.coverImage
         ? {
@@ -204,6 +207,7 @@ function mapInternshipToResponse(internship) {
     target: internship.target,
     workMode: internship.workMode,
     sector: internship.sector,
+    location: internship.location || "",
     keywords: internship.keywords,
     coverImage: internship.coverImage
       ? {
@@ -292,6 +296,7 @@ export async function updateInternship(req, res) {
       target,
       workMode,
       sector,
+      location,
       keywords,
       removeCoverImage,
       keepAttachments,
@@ -451,6 +456,7 @@ export async function updateInternship(req, res) {
     internship.target = target;
     internship.workMode = workMode;
     internship.sector = sector.trim();
+    internship.location = location !== undefined && location !== null ? location.trim() : "";
     internship.keywords = normalizedKeywords;
 
     await internship.save();
@@ -629,7 +635,7 @@ export async function searchInternships(req, res) {
         targetLevel: mappedTargetLevel,
         sector: internship.sector,
         workMode: internship.workMode,
-        location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Milano (MI)",
+        location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Non specificato",
         startDate: internship.startDate.toISOString().split("T")[0],
         endDate: internship.endDate.toISOString().split("T")[0],
         availableSpots: internship.availableSpots,
@@ -693,7 +699,7 @@ export async function getInternshipDetailForStudent(req, res) {
       targetLevel: mappedTargetLevel,
       sector: internship.sector,
       workMode: internship.workMode,
-      location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Milano (MI)",
+      location: internship.location || (internship.companyId ? internship.companyId.location : null) || "Non specificato",
       startDate: internship.startDate.toISOString().split("T")[0],
       endDate: internship.endDate.toISOString().split("T")[0],
       availableSpots: internship.availableSpots,

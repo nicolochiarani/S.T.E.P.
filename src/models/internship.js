@@ -77,6 +77,7 @@ const internshipSchema = new mongoose.Schema(
     location: {
       type: String,
       trim: true,
+      default: "",
     },
     totalSpots: {
       type: Number,
