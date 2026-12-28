@@ -135,6 +135,7 @@ export async function createInternship(req, res) {
       startDate: start,
       endDate: end,
       availableSpots: spots,
+      totalSpots: spots,
       target,
       workMode,
       sector: sector.trim(),
@@ -632,7 +633,7 @@ export async function searchInternships(req, res) {
         startDate: internship.startDate.toISOString().split("T")[0],
         endDate: internship.endDate.toISOString().split("T")[0],
         availableSpots: internship.availableSpots,
-        totalSpots: internship.totalSpots || (internship.availableSpots + 1),
+        totalSpots: internship.totalSpots ?? internship.availableSpots,
         keywords: internship.keywords || [],
       };
     });
