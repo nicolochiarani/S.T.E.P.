@@ -110,7 +110,7 @@ const form = reactive({
   password: '',
 });
 
-const API_BASE_URL = '/api/v1';
+const API_BASE_URL = 'https://s-t-e-p.onrender.com/api/v1';
 
 const handleLogin = async () => {
   errorMessage.value = '';

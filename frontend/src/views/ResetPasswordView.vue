@@ -128,7 +128,7 @@ const message = ref('');
 const errorMessage = ref('');
 const countdown = ref(0);
 
-const API_BASE_URL = '/api/v1';
+const API_BASE_URL = 'https://s-t-e-p.onrender.com/api/v1';
 
 const handleForgotPassword = async () => {
   message.value = '';
