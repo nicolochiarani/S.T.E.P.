@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import path from "path";
 import { Internship } from "../models/internship.js";
 import { Student } from "../models/student.js";
 import { Application } from "../models/application.js";
@@ -707,6 +708,146 @@ export async function getInternshipDetailForStudent(req, res) {
     console.error("Errore in getInternshipDetailForStudent:", error);
     return res.status(500).json({
       error: error.message || "Errore durante il recupero dei dettagli dell'offerta",
+    });
+  }
+}
+
+function sanitizeFileName(filename) {
+  if (!filename) return "file";
+  const base = path.basename(filename);
+  return base.replace(/["\r\n/\\]/g, "").trim();
+}
+
+// US-17 – Candidatura rapida (POST /api/v1/internships/:id/apply)
+export async function applyForInternship(req, res) {
+  try {
+    const { id } = req.params;
+
+    // 1. Validazione ID
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Identificativo offerta non valido" });
+    }
+
+    // 2. Lookup dell'offerta di tirocinio
+    const internship = await Internship.findById(id);
+    if (!internship) {
+      return res.status(404).json({ error: "Offerta di tirocinio non trovata" });
+    }
+
+    // 3. Verifica offerta archiviata / non attiva
+    if (internship.status === "archived" || internship.status !== "active") {
+      return res.status(400).json({ error: "Impossibile candidarsi a un'offerta di tirocinio archiviata" });
+    }
+
+    // 4. Verifica posti disponibili (stessa logica US-09)
+    if (internship.availableSpots === 0) {
+      return res.status(400).json({ error: "Posti disponibili esauriti per questa offerta" });
+    }
+
+    // 5. Verifica studente autenticato
+    const student = await Student.findById(req.user.id);
+    if (!student) {
+      return res.status(404).json({ error: "Profilo studente non trovato" });
+    }
+
+    // 6. Prevenzione candidature duplicate (UC-07 Eccezione 1, AC-US17-05)
+    const existingApp = await Application.findOne({
+      studentId: student._id,
+      internshipId: internship._id,
+      status: { $ne: "cancelled" },
+    });
+
+    if (existingApp) {
+      return res.status(409).json({ error: "Hai già inviato una candidatura per questa offerta di tirocinio" });
+    }
+
+    // 7. Costruzione allegati compatibili con US-13 e US-16
+    let cv = undefined;
+    if (req.files && req.files.cv && req.files.cv.length > 0) {
+      const f = req.files.cv[0];
+      cv = {
+        filename: sanitizeFileName(f.originalname),
+        contentType: f.mimetype || "application/pdf",
+        size: f.size,
+        data: f.buffer,
+      };
+    }
+
+    let coverLetter = undefined;
+    if (req.files && req.files.coverLetter && req.files.coverLetter.length > 0) {
+      const f = req.files.coverLetter[0];
+      coverLetter = {
+        filename: sanitizeFileName(f.originalname),
+        contentType: f.mimetype || "application/pdf",
+        size: f.size,
+        data: f.buffer,
+      };
+    }
+
+    const extraAttachments = [];
+    if (req.files && req.files.extraAttachments && req.files.extraAttachments.length > 0) {
+      for (const f of req.files.extraAttachments) {
+        extraAttachments.push({
+          filename: sanitizeFileName(f.originalname),
+          contentType: f.mimetype || "application/octet-stream",
+          size: f.size,
+          data: f.buffer,
+        });
+      }
+    }
+
+    // 8. Inizializzazione statusHistory con prima entry conforme a RNF7
+    const statusHistory = [
+      {
+        status: "pending",
+        changedAt: new Date(),
+        changedBy: student._id,
+        role: "student",
+      },
+    ];
+
+    // 9. Creazione Application
+    const application = await Application.create({
+      studentId: student._id,
+      internshipId: internship._id,
+      schoolId: student.schoolId || undefined,
+      cv,
+      coverLetter,
+      extraAttachments,
+      status: "pending",
+      statusHistory,
+    });
+
+    // 10. Calcolo applicationsCount aggiornato (stessa query di US-09)
+    const updatedApplicationsCount = await Application.countDocuments({
+      internshipId: internship._id,
+      status: { $ne: "cancelled" },
+    });
+
+    // 11. Risposta 201 Created senza restituire i buffer binari data
+    return res.status(201).json({
+      message: "Candidatura inviata con successo",
+      id: application._id.toString(),
+      studentId: student._id.toString(),
+      internshipId: internship._id.toString(),
+      schoolId: student.schoolId ? student.schoolId.toString() : undefined,
+      status: application.status,
+      hasApplied: true,
+      applicationsCount: updatedApplicationsCount,
+      cv: cv ? { filename: cv.filename, contentType: cv.contentType, size: cv.size } : null,
+      coverLetter: coverLetter ? { filename: coverLetter.filename, contentType: coverLetter.contentType, size: coverLetter.size } : null,
+      extraAttachments: extraAttachments.map((att, i) => ({
+        index: i,
+        filename: att.filename,
+        contentType: att.contentType,
+        size: att.size,
+      })),
+      createdAt: application.createdAt,
+    });
+  } catch (error) {
+    console.error("Errore in applyForInternship:", error);
+    return res.status(500).json({
+      error: error.message || "Errore durante l'invio della candidatura",
     });
   }
 }

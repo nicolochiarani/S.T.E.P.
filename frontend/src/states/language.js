@@ -690,3 +690,162 @@ export function tSchoolReq(key) {
   if (!item) return key;
   return languageState.lang === 'en' ? item.en : item.it;
 }
+
+// Dizionario bilingue per la candidatura rapida e trasparenza concorrenza (US-17, MU-Fig.14, CH-S.T.E.P. 04)
+export const internshipApplyTranslations = {
+  applyPageTitle: {
+    it: 'Invia Candidatura',
+    en: 'Submit Application',
+  },
+  applyPageSubtitle: {
+    it: 'Candidatura rapida per l’offerta di tirocinio con trasparenza sul livello di concorrenza.',
+    en: 'Quick internship application with full transparency on competition level.',
+  },
+  backToOffer: {
+    it: 'Torna all’offerta',
+    en: 'Back to offer',
+  },
+  viewAllApplications: {
+    it: 'Visualizza le tue candidature',
+    en: 'View your applications',
+  },
+  attachCvBtn: {
+    it: 'Allega curriculum',
+    en: 'Attach CV',
+  },
+  attachCoverLetterBtn: {
+    it: 'Allega lettera di motivazione',
+    en: 'Attach cover letter',
+  },
+  attachOtherDocsBtn: {
+    it: 'Altri allegati',
+    en: 'Other attachments',
+  },
+  submitApplicationBtn: {
+    it: 'Invia candidatura',
+    en: 'Submit application',
+  },
+  submittingApplication: {
+    it: 'Invio candidatura in corso...',
+    en: 'Submitting application...',
+  },
+  competitionLevelTitle: {
+    it: 'Livello di concorrenza trasparente',
+    en: 'Transparent competition level',
+  },
+  competitionZero: {
+    it: 'Nessun concorrente candidato finora: sarai il primo a candidarti per questa offerta!',
+    en: 'No applicants so far: you will be the first applicant for this offer!',
+  },
+  competitionOne: {
+    it: '1 studente si è già candidato a questa offerta di tirocinio.',
+    en: '1 student has already applied to this internship offer.',
+  },
+  competitionMany: {
+    it: 'studenti si sono già candidati a questa offerta di tirocinio.',
+    en: 'students have already applied to this internship offer.',
+  },
+  competitionPrivacyNotice: {
+    it: 'I dati dei singoli concorrenti sono rigorosamente anonimi e tutelati dalla piattaforma S.T.E.P.',
+    en: 'Competitor data is strictly anonymous and protected by the S.T.E.P. platform.',
+  },
+  candidateRecapTitle: {
+    it: 'Dati Candidato',
+    en: 'Applicant Information',
+  },
+  offerRecapTitle: {
+    it: 'Dettagli Tirocinio',
+    en: 'Internship Details',
+  },
+  hostCompany: {
+    it: 'Azienda / Ente:',
+    en: 'Host Company / Entity:',
+  },
+  availableSpots: {
+    it: 'Posti disponibili:',
+    en: 'Available spots:',
+  },
+  workMode: {
+    it: 'Modalità:',
+    en: 'Mode:',
+  },
+  period: {
+    it: 'Periodo:',
+    en: 'Period:',
+  },
+  optionalDocsNote: {
+    it: 'Tutti gli allegati sono facoltativi: puoi inviare la candidatura rapida anche senza allegare file.',
+    en: 'All attachments are optional: you can submit a quick application even without attaching files.',
+  },
+  cvDescription: {
+    it: 'Curriculum Vitae in formato PDF, DOC o DOCX (max 5 MB).',
+    en: 'Curriculum Vitae in PDF, DOC, or DOCX format (max 5 MB).',
+  },
+  coverLetterDescription: {
+    it: 'Lettera di motivazione in formato PDF, DOC o DOCX (max 5 MB).',
+    en: 'Cover letter in PDF, DOC, or DOCX format (max 5 MB).',
+  },
+  extraDocsDescription: {
+    it: 'Fino a 3 allegati integrativi: certificazioni, attestati o portfolio (PDF, DOC, DOCX, PNG, JPG, max 5 MB cad.).',
+    en: 'Up to 3 extra attachments: certificates or portfolio (PDF, DOC, DOCX, PNG, JPG, max 5 MB each).',
+  },
+  extraAttachmentsCount: {
+    it: 'Allegati extra selezionati:',
+    en: 'Selected extra attachments:',
+  },
+  removeFile: {
+    it: 'Rimuovi',
+    en: 'Remove',
+  },
+  alreadyAppliedWarning: {
+    it: 'Ti sei già candidato a questa offerta di tirocinio. Non è consentito inviare candidature duplicate.',
+    en: 'You have already applied to this internship offer. Duplicate applications are not allowed.',
+  },
+  alreadyAppliedBtn: {
+    it: 'Già candidato',
+    en: 'Already applied',
+  },
+  archivedWarning: {
+    it: 'Questa offerta di tirocinio è archiviata e non accetta più candidature.',
+    en: 'This internship offer is archived and no longer accepts applications.',
+  },
+  noSpotsWarning: {
+    it: 'I posti disponibili per questa offerta di tirocinio sono esauriti.',
+    en: 'All available spots for this internship offer have been filled.',
+  },
+  applySuccessTitle: {
+    it: 'Candidatura inviata con successo!',
+    en: 'Application submitted successfully!',
+  },
+  applySuccessMsg: {
+    it: 'La tua candidatura è stata inoltrata all’azienda ospitante ed è ora in stato "In attesa" (pending). Puoi monitorarne lo stato nella tua area personale.',
+    en: 'Your application has been forwarded to the host company and is now "Pending". You can track its progress in your reserved area.',
+  },
+  validationFileTooBig: {
+    it: 'Il file supera la dimensione massima consentita di 5 MB.',
+    en: 'File exceeds the maximum allowed size of 5 MB.',
+  },
+  validationInvalidType: {
+    it: 'Formato file non supportato. Formati ammessi:',
+    en: 'Unsupported file format. Allowed formats:',
+  },
+  validationMaxExtra: {
+    it: 'Hai già raggiunto il limite massimo di 3 allegati aggiuntivi.',
+    en: 'You have already reached the maximum limit of 3 extra attachments.',
+  },
+  errorLoadingOffer: {
+    it: 'Impossibile caricare i dati dell’offerta di tirocinio.',
+    en: 'Unable to load internship offer data.',
+  },
+  errorSubmitting: {
+    it: 'Errore durante l’invio della candidatura.',
+    en: 'Error submitting application.',
+  },
+};
+
+// Helper per ottenere una traduzione della candidatura rapida studente
+export function tApply(key) {
+  const item = internshipApplyTranslations[key];
+  if (!item) return key;
+  return languageState.lang === 'en' ? item.en : item.it;
+}

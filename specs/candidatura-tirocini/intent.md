@@ -18,10 +18,12 @@ Dall'altro lato, nel momento in cui individua un'opportunità di tirocinio forma
 L'epica `candidatura-tirocini` appartiene allo **Sprint 3** e comprende le seguenti User Story:
 1. **US-10 — Download della modulistica burocratica scolastica**
    - *Collegamenti*: RF-09; UC-08; 2 Story Points; Valore: 4; Stato: Completata.
+   - *Riferimenti*: `specs/candidatura-tirocini/us-10-download-modulistica/spec.md`, `specs/candidatura-tirocini/us-10-download-modulistica/plan.md`, test suite `test/candidatura-tirocini/schoolDocumentsDownload.test.js` (11 test [INT]), vista `frontend/src/views/SchoolDocumentsView.vue` (`MU-Fig.15`).
    - *Obiettivo*: Consentire allo studente di scaricare singolarmente o in un unico archivio compresso `.zip` i modelli e i documenti attivi predisposti dal proprio istituto scolastico.
 2. **US-17 — Candidatura rapida e trasparenza sulla concorrenza**
-   - *Collegamenti*: RF-08; UC-07; CH-S.T.E.P. 04; 4 Story Points; Valore: 5; Stato: Da fare.
-   - *Obiettivo*: Permettere allo studente di visualizzare il numero di concorrenti già candidati per un'offerta e inviare la candidatura rapida corredata dai documenti richiesti.
+   - *Collegamenti*: RF-08; UC-07; CH-S.T.E.P. 04; 4 Story Points; Valore: 5; Stato: Completata.
+   - *Riferimenti*: `specs/candidatura-tirocini/us-17-candidatura-rapida/spec.md`, `specs/candidatura-tirocini/us-17-candidatura-rapida/plan.md`, test suite `test/candidatura-tirocini/internshipApply.test.js` (17 test [INT]), vista `frontend/src/views/InternshipApplyView.vue` (`MU-Fig.14`).
+   - *Obiettivo*: Permettere allo studente di visualizzare il numero di concorrenti già candidati per un'offerta e inviare la candidatura rapida corredata dai documenti richiesti (CV, lettera motivazionale e fino a 3 allegati extra facoltativi).
 
 ## Attori
 - **Studente**: candidato e futuro tirocinante autenticato con credenziali istituzionali (`role === 'student'`).
