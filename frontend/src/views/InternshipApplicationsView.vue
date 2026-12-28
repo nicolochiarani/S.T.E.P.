@@ -119,7 +119,7 @@ const fetchApplications = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
-    const response = await fetch(`/api/v1/internships/${route.params.internshipId}/applications`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/${route.params.internshipId}/applications`, {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
       },

@@ -273,7 +273,7 @@ const fetchApplicationDetail = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
-    const response = await fetch(`/api/v1/applications/${route.params.id}`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/applications/${route.params.id}`, {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
       },
@@ -339,7 +339,7 @@ const formatTargetLevel = (lvl) => {
 };
 
 const viewDocument = (docType) => {
-  const url = `/api/v1/applications/${route.params.id}/documents/${docType}`;
+  const url = `https://s-t-e-p.onrender.com/api/v1/applications/${route.params.id}/documents/${docType}`;
   // For safety with Authorization headers, we can fetch the document as blob and open object URL,
   // or use an iframe or standard download since we need bearer authentication.
   // Standard window.open won't pass Bearer headers! So we fetch and create ObjectURL.
@@ -347,7 +347,7 @@ const viewDocument = (docType) => {
 };
 
 const downloadExtraAttachment = (index) => {
-  const url = `/api/v1/applications/${route.params.id}/documents/extraAttachments?index=${index}`;
+  const url = `https://s-t-e-p.onrender.com/api/v1/applications/${route.params.id}/documents/extraAttachments?index=${index}`;
   fetchDocumentAndOpen(url, true);
 };
 
@@ -402,7 +402,7 @@ const confirmAccept = async () => {
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    const response = await fetch(`/api/v1/applications/${route.params.id}/pre-accept`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/applications/${route.params.id}/pre-accept`, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
@@ -438,7 +438,7 @@ const confirmReject = async () => {
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    const response = await fetch(`/api/v1/applications/${route.params.id}/reject`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/applications/${route.params.id}/reject`, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,

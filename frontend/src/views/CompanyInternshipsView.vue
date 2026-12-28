@@ -186,7 +186,7 @@ const fetchInternships = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
-    const response = await fetch('/api/v1/internships/company?status=active', {
+    const response = await fetch('https://s-t-e-p.onrender.com/api/v1/internships/company?status=active', {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
       },
@@ -243,7 +243,7 @@ const confirmArchive = async () => {
   successMessage.value = '';
 
   try {
-    const response = await fetch(`/api/v1/internships/${selectedInternship.value.id}/archive`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/${selectedInternship.value.id}/archive`, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,

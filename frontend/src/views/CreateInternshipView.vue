@@ -430,7 +430,7 @@ onMounted(async () => {
     loading.value = true;
     errorMessage.value = '';
     try {
-      const response = await fetch('/api/v1/internships/company', {
+      const response = await fetch('https://s-t-e-p.onrender.com/api/v1/internships/company', {
         headers: {
           'Authorization': `Bearer ${loggedUser.token}`,
         },
@@ -543,7 +543,7 @@ const handleSubmit = async () => {
       formData.append('attachments', file);
     });
 
-    const url = isEditMode.value ? `/api/v1/internships/${route.params.id}` : '/api/v1/internships';
+    const url = isEditMode.value ? `https://s-t-e-p.onrender.com/api/v1/internships/${route.params.id}` : 'https://s-t-e-p.onrender.com/api/v1/internships';
     const method = isEditMode.value ? 'PUT' : 'POST';
 
     const response = await fetch(url, {

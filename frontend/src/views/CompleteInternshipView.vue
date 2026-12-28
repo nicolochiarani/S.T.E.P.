@@ -208,7 +208,7 @@ const getScoreLabel = (score) => {
 const fetchAppDetails = async () => {
   loadingDetails.value = true;
   try {
-    const response = await fetch(`/api/v1/applications/${appId}`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/applications/${appId}`, {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
       },
@@ -271,7 +271,7 @@ const submitCompletion = async () => {
   submitting.value = true;
 
   try {
-    const response = await fetch(`/api/v1/applications/${appId}/complete`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/applications/${appId}/complete`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

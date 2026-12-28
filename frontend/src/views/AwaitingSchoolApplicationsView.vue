@@ -112,7 +112,7 @@ const fetchAwaitingSchool = async () => {
   loading.value = true;
   errorMessage.value = '';
   try {
-    const response = await fetch('/api/v1/applications/awaiting-school', {
+    const response = await fetch('https://s-t-e-p.onrender.com/api/v1/applications/awaiting-school', {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`,
       },
