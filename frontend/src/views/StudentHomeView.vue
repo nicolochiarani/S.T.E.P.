@@ -161,7 +161,7 @@ const fetchRecommendations = async () => {
   loading.value = true;
   error.value = null;
   try {
-    const response = await fetch('http://localhost:3000/api/v1/internships/search', {
+    const response = await fetch('https://s-t-e-p.onrender.com/api/v1/internships/search', {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`
       }

@@ -166,7 +166,7 @@ onMounted(() => {
   }
 });
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = 'https://s-t-e-p.onrender.com/api/v1';
 
 const handleRegister = async () => {
   errorMessage.value = '';

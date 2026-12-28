@@ -265,7 +265,7 @@ const fetchExperiences = async () => {
   loading.value = true;
   error.value = null;
   try {
-    const res = await fetch('http://localhost:3000/api/v1/students/me/experiences', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/students/me/experiences', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -311,7 +311,7 @@ const downloadCertificate = async () => {
 
   try {
     const lang = languageState.lang === 'en' ? 'en' : 'it';
-    const res = await fetch(`http://localhost:3000/api/v1/students/me/certificate?lang=${lang}`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/students/me/certificate?lang=${lang}`, {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },

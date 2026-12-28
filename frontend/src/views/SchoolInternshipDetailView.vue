@@ -429,7 +429,7 @@ const availableDocs = computed(() => {
 const fetchDetail = async () => {
   loading.value = true;
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/schools/me/internship-requests/${route.params.id}`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/internship-requests/${route.params.id}`, {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -461,7 +461,7 @@ const handleDownloadDoc = async () => {
   errorMessage.value = null;
 
   try {
-    let url = `http://localhost:3000/api/v1/schools/me/internship-requests/${route.params.id}/documents/${selectedDoc.value.docType}`;
+    let url = `https://s-t-e-p.onrender.com/api/v1/schools/me/internship-requests/${route.params.id}/documents/${selectedDoc.value.docType}`;
     if (selectedDoc.value.docType === 'extraAttachments' && selectedDoc.value.index !== undefined) {
       url += `?index=${selectedDoc.value.index}`;
     }
@@ -512,7 +512,7 @@ const handleApprove = async () => {
   successMessage.value = null;
 
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/schools/me/internship-requests/${route.params.id}/approve`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/internship-requests/${route.params.id}/approve`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
@@ -552,7 +552,7 @@ const handleReject = async () => {
   successMessage.value = null;
 
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/schools/me/internship-requests/${route.params.id}/reject`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/internship-requests/${route.params.id}/reject`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

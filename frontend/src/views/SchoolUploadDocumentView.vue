@@ -300,7 +300,7 @@ const form = reactive({
 const fetchExistingDocs = async () => {
   loadingDocs.value = true;
   try {
-    const res = await fetch('http://localhost:3000/api/v1/schools/me/documents', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/schools/me/documents', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -357,7 +357,7 @@ const handleUploadSubmit = async () => {
     formData.append('active', String(form.active));
     formData.append('file', selectedFile.value);
 
-    const res = await fetch('http://localhost:3000/api/v1/schools/me/documents', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/schools/me/documents', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,

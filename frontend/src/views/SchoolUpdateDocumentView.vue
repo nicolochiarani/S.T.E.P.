@@ -413,7 +413,7 @@ const editForm = reactive({
 const fetchDocuments = async () => {
   loading.value = true;
   try {
-    const res = await fetch('http://localhost:3000/api/v1/schools/me/documents', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/schools/me/documents', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -451,7 +451,7 @@ const handleDownloadSelected = async () => {
   errorMessage.value = null;
 
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/schools/me/documents/${selectedDoc.value.id}/download`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/documents/${selectedDoc.value.id}/download`, {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -530,7 +530,7 @@ const handleUpdateSubmit = async () => {
       formData.append('active', String(editForm.active));
       formData.append('file', replacementFile.value);
 
-      res = await fetch(`http://localhost:3000/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
+      res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
         method: 'PATCH',
         headers: {
           Authorization: `Bearer ${loggedUser.token}`,
@@ -538,7 +538,7 @@ const handleUpdateSubmit = async () => {
         body: formData,
       });
     } else {
-      res = await fetch(`http://localhost:3000/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
+      res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -579,7 +579,7 @@ const handleDeleteSelected = async () => {
   successMessage.value = null;
 
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/schools/me/documents/${selectedDoc.value.id}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,

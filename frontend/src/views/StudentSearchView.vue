@@ -287,7 +287,7 @@ const search = async () => {
       params.append('onlyAvailable', 'true');
     }
 
-    const response = await fetch(`http://localhost:3000/api/v1/internships/search?${params.toString()}`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/search?${params.toString()}`, {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`
       }

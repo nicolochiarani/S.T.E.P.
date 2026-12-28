@@ -174,7 +174,7 @@ onMounted(async () => {
   try {
     // Per lo studente interroghiamo l'endpoint dedicato che include anche i dati della scuola (US-06, MU-Fig.7)
     if (loggedUser.role === 'student') {
-      const resStudent = await fetch('http://localhost:3000/api/v1/students/me', {
+      const resStudent = await fetch('https://s-t-e-p.onrender.com/api/v1/students/me', {
         headers: {
           Authorization: `Bearer ${loggedUser.token}`,
         },
@@ -191,7 +191,7 @@ onMounted(async () => {
     }
 
     // Chiamata standard US-05 per utenti Company e School o fallback
-    const res = await fetch('http://localhost:3000/api/v1/users/me', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/users/me', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -226,7 +226,7 @@ const confirmDelete = async () => {
     : 'Sei sicuro di voler eliminare definitivamente il tuo account?';
   if (window.confirm(msg)) {
     try {
-      const res = await fetch('http://localhost:3000/api/v1/users/me', {
+      const res = await fetch('https://s-t-e-p.onrender.com/api/v1/users/me', {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${loggedUser.token}`,

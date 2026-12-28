@@ -397,7 +397,7 @@ const loadInternship = async () => {
   loading.value = true;
   error.value = null;
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/internships/${route.params.id}`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/${route.params.id}`, {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -505,7 +505,7 @@ const submitApplication = async () => {
     }
 
     // Nota: non impostiamo manualmente Content-Type per lasciare che fetch configuri il boundary
-    const res = await fetch(`http://localhost:3000/api/v1/internships/${route.params.id}/apply`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/${route.params.id}/apply`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,

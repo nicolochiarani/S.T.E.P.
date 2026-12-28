@@ -229,7 +229,7 @@ const fetchDocuments = async () => {
   error.value = null;
   serverMessage.value = '';
   try {
-    const res = await fetch('http://localhost:3000/api/v1/students/me/school-documents', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/students/me/school-documents', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -261,7 +261,7 @@ const handleDownloadSingle = async (doc) => {
   downloadSuccess.value = null;
 
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/students/me/school-documents/${doc.id}/download`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/students/me/school-documents/${doc.id}/download`, {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -318,7 +318,7 @@ const handleDownloadAllZip = async () => {
   downloadSuccess.value = null;
 
   try {
-    const res = await fetch('http://localhost:3000/api/v1/students/me/school-documents/download-all', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/students/me/school-documents/download-all', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },

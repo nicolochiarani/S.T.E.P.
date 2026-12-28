@@ -212,7 +212,7 @@ onMounted(async () => {
     return;
   }
   try {
-    const res = await fetch('http://localhost:3000/api/v1/users/me', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/users/me', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -270,7 +270,7 @@ const handleSubmit = async () => {
   }
 
   try {
-    const res = await fetch('http://localhost:3000/api/v1/users/me', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/users/me', {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

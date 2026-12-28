@@ -333,7 +333,7 @@ const loadInternshipDetails = async () => {
   loading.value = true;
   error.value = null;
   try {
-    const response = await fetch(`http://localhost:3000/api/v1/internships/${route.params.id}`, {
+    const response = await fetch(`https://s-t-e-p.onrender.com/api/v1/internships/${route.params.id}`, {
       headers: {
         'Authorization': `Bearer ${loggedUser.token}`
       }
@@ -362,7 +362,7 @@ const toggleFavorite = async () => {
 
   favoriteBtnLoading.value = true;
   const isCurrentlyFavorite = internship.value.isFavorite;
-  const url = `http://localhost:3000/api/v1/students/me/favorites/${internship.value.id}`;
+  const url = `https://s-t-e-p.onrender.com/api/v1/students/me/favorites/${internship.value.id}`;
   const method = isCurrentlyFavorite ? 'DELETE' : 'POST';
 
   try {

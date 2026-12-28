@@ -192,7 +192,7 @@ const fetchFavorites = async () => {
   loading.value = true;
   error.value = null;
   try {
-    const res = await fetch('http://localhost:3000/api/v1/students/me/favorites', {
+    const res = await fetch('https://s-t-e-p.onrender.com/api/v1/students/me/favorites', {
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
       },
@@ -240,7 +240,7 @@ const handleRemoveFavorite = async (internshipId, title) => {
 
   removingId.value = internshipId;
   try {
-    const res = await fetch(`http://localhost:3000/api/v1/students/me/favorites/${internshipId}`, {
+    const res = await fetch(`https://s-t-e-p.onrender.com/api/v1/students/me/favorites/${internshipId}`, {
       method: 'DELETE',
       headers: {
         Authorization: `Bearer ${loggedUser.token}`,
